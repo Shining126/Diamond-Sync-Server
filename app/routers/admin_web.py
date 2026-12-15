@@ -33,14 +33,18 @@ router = APIRouter(prefix="/admin", tags=["Admin Dashboard"])
 
 
 def _get_admin_session(request: Request) -> dict[str, Any] | None:
-    cookie = request.cookies.get(ADMIN_COOKIE)
-    payload = request.app.state.security.verify_web_session(cookie)
-    if not payload or not payload.get("is_admin"):
-        return None
-    user = request.app.state.db.get_user_by_id(int(payload.get("user_id", 0)))
-    if not user or not user["is_admin"] or user["disabled"]:
-        return None
-    return user
+    """Risolve la sessione admin dal cookie admin o, se promosso ad admin, dal cookie utente."""
+    security = request.app.state.security
+    db = request.app.state.db
+    for cookie_name in (ADMIN_COOKIE, USER_COOKIE):
+        cookie = request.cookies.get(cookie_name)
+        payload = security.verify_web_session(cookie)
+        if not payload or not payload.get("user_id"):
+            continue
+        user = db.get_user_by_id(int(payload["user_id"]))
+        if user and user["is_admin"] and not user["disabled"]:
+            return user
+    return None
 
 
 def require_admin_api(request: Request) -> dict[str, Any]:

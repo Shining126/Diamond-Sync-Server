@@ -19,6 +19,7 @@ from app.avatar import (
     rgb_to_hex,
 )
 from app.backup_zip import export_backup_zip, import_backup_zip
+from app.config import persist_admin_password_in_toml
 from app.database import EmailAlreadyExistsError, RevisionConflictError
 from app.errors import ApiError
 
@@ -30,14 +31,18 @@ router = APIRouter(tags=["User Portal"])
 
 
 def _get_portal_user(request: Request) -> dict[str, Any] | None:
-    cookie = request.cookies.get(USER_COOKIE)
-    payload = request.app.state.security.verify_web_session(cookie)
-    if not payload or not payload.get("user_id"):
-        return None
-    user = request.app.state.db.get_user_by_id(int(payload["user_id"]))
-    if not user or user["disabled"]:
-        return None
-    return user
+    """Risolve la sessione utente dal cookie portale o, in fallback, dal cookie admin."""
+    security = request.app.state.security
+    db = request.app.state.db
+    for cookie_name in (USER_COOKIE, ADMIN_COOKIE):
+        cookie = request.cookies.get(cookie_name)
+        payload = security.verify_web_session(cookie)
+        if not payload or not payload.get("user_id"):
+            continue
+        user = db.get_user_by_id(int(payload["user_id"]))
+        if user and not user["disabled"]:
+            return user
+    return None
 
 
 def require_portal_api(request: Request) -> dict[str, Any]:
@@ -371,8 +376,22 @@ async def portal_update_profile(
         refreshed_user["email"],
     )
     resp = JSONResponse({"ok": True, "profile": safe_profile})
-    # Aggiorna il cookie di sessione (utile soprattutto se ha cambiato e-mail)
+    # Aggiorna i cookie di sessione (utile soprattutto se ha cambiato e-mail o e anche admin)
     _set_user_cookie(resp, request, refreshed_user)
+    cfg = request.app.state.cfg
+    if refreshed_user["is_admin"] and cfg.admin.enabled:
+        admin_cookie = request.app.state.security.create_web_session(
+            {"user_id": refreshed_user["id"], "email": refreshed_user["email"], "is_admin": True},
+            ttl_hours=cfg.admin.session_expire_hours,
+        )
+        resp.set_cookie(
+            key=ADMIN_COOKIE,
+            value=admin_cookie,
+            httponly=True,
+            samesite="lax",
+            secure=cfg.server.ssl_enabled,
+            max_age=cfg.admin.session_expire_hours * 3600,
+        )
     return resp
 
 
@@ -403,6 +422,9 @@ async def portal_change_password(
 
     db = request.app.state.db
     db.admin_update_user(user["id"], password=new_pw, revoke_sessions=True)
+    cfg = request.app.state.cfg
+    if user["is_admin"] and user["email"].strip().lower() == cfg.admin.email.strip().lower():
+        persist_admin_password_in_toml(cfg, new_pw)
     request.app.state.logger.info("Utente %s ha cambiato la password dal Portale", user["email"])
     return JSONResponse({"ok": True})
 

@@ -52,6 +52,7 @@ exe = EXE(
     [],
     exclude_binaries=True,
     name="DiamondSyncServer",
+    icon=str(ROOT / "app" / "static" / "app-icon.ico"),
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

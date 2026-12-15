@@ -280,12 +280,13 @@ def _resolve_avatar_user(request: Request) -> dict[str, Any]:
         user, _claims = get_current_auth(request)
         return user
 
-    cookie = request.cookies.get("diamond_user_session")
-    payload = request.app.state.security.verify_web_session(cookie)
-    if payload and payload.get("user_id"):
-        user = request.app.state.db.get_user_by_id(int(payload["user_id"]))
-        if user and not user["disabled"]:
-            return user
+    for cookie_name in ("diamond_user_session", "diamond_admin_session"):
+        cookie = request.cookies.get(cookie_name)
+        payload = request.app.state.security.verify_web_session(cookie)
+        if payload and payload.get("user_id"):
+            user = request.app.state.db.get_user_by_id(int(payload["user_id"]))
+            if user and not user["disabled"]:
+                return user
 
     raise ApiError(401, "MISSING_TOKEN", "Header Authorization: Bearer <token> mancante.")
 

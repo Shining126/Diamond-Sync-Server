@@ -1,45 +1,30 @@
-# Diamond Sync Server `v1.0.1` (Build 2)
+# Diamond Sync Server `v1.0.2` (Build 3)
 
-Aggiornamento mirato della serie `1.0.x` che introduce la **personalizzazione completa dell'immagine profilo anche per gli account Amministratore**, allineando la Dashboard Admin alle funzionalità di Avatar Sync già disponibili nel Portale Utente e nell'app Android **NamaStefano**.
-
----
-
-## Novità di questa versione
-
-### Studio Immagine Profilo nella Dashboard Admin
-Nella sezione **Account & Password** (`/admin#account`) è ora disponibile il pannello dedicato **Immagine Profilo Admin**, con sincronizzazione immediata verso il database, il Portale Utente e l'app mobile:
-
-- **11 stili predefiniti (mesh-gradient):** generazione lato server di un PNG 256×256 con sfumatura a 3 toni ed hash SHA-256 automatico.
-- **Colore personalizzato (RGB / HEX):** selettore colore visuale e campi `R / G / B` che derivano automaticamente una palette coerente a 3 toni.
-- **Caricamento foto personalizzata:** supporto a immagini **PNG, JPEG e WebP** fino a **2 MB**, ritagliate al centro e normalizzate automaticamente in PNG 256×256 (rifiuto sicuro con errore `400 INVALID_IMAGE` per file non validi o troppo grandi).
-- **Anteprima live nella Sidebar Admin:** l'avatar dell'amministratore compare nel footer della barra laterale (cliccabile per aprire subito *Account & Password*) e si aggiorna in tempo reale anche nella tabella *Gestione Utenti* senza ricaricare la pagina.
-- **Sincronizzazione nativa con l'app Android:** l'avatar salvato dall'amministratore è immediatamente esposto sugli endpoint `/api/v1/profile`, `/api/v1/profile/avatar` (con supporto `ETag` / `304 Not Modified`) e `/admin/api/users/{id}/avatar`.
+Aggiornamento correttivo e di rifinitura che risolve il bug di accesso per gli utenti promossi al ruolo **Amministratore**, integra l'icona ufficiale nell'eseguibile Windows e semplifica la distribuzione Windows lasciando esclusivamente il pacchetto **Portable `.zip`**.
 
 ---
 
-## Nuovi endpoint Admin API
+## Correzioni e Novità
 
-- `POST /admin/api/avatar/preset` — applica uno degli 11 stili mesh-gradient all'account admin corrente.
-- `POST /admin/api/avatar/rgb` — genera e salva lo sfondo PNG 256×256 a partire da `[R, G, B]` o `#RRGGBB`.
-- `POST /admin/api/avatar/upload` — carica e normalizza una foto profilo personalizzata (`multipart/form-data`, max 2 MB).
+### Fix ruolo duale Admin + Utente normale
+In precedenza, quando un utente veniva promosso al ruolo `Admin`, all'accesso veniva portato nella Dashboard Admin senza avere accesso diretto alle proprie impostazioni personali (nome, cognome, e-mail, marchio attivo, tema app, chiave API Gemini, inventario stock, snapshot e backup), oppure riscontrava disallineamenti tra cookie di sessione `/portal` e `/admin`.
 
----
+- **Navigazione laterale unificata:** sia nella **Dashboard Admin** (`/admin`) che nel **Portale Utente** (`/portal`), gli amministratori vedono ora **entrambe** le sezioni nella sidebar nella stessa scheda:
+  - **Pannello di Controllo (Admin):** Panoramica & Carico, Gestione Utenti, Log del Server, Configurazione, Account & Password, Aggiornamenti.
+  - **Il Tuo Spazio Utente:** Panoramica Personale, Inventario Stock, Snapshot Storici, Profilo & Impostazioni, Backup `.zip`.
+- **Sessioni sincronizzate:**
+  - Un utente normale promosso ad Admin mentre è già connesso al Portale può accedere subito a `/admin` senza dover rieseguire il login.
+  - Un Admin autenticato può sempre aprire `/portal`, modificare profilo/impostazioni app, caricare l'avatar e gestire il proprio inventario senza essere bloccato dal cookie.
+  - Modificando e-mail o password dal Portale Utente, vengono aggiornati anche il cookie admin e (per l'admin principale) `config.toml`.
 
-## Come aggiornare da `v1.0.0`
-
-- **Installazione da Git (Linux / Windows):** apri **Admin Dashboard → Aggiornamenti**, verifica la nuova versione tramite `version.json` e premi **Aggiorna ora** (crea automaticamente un backup del database prima di eseguire `git pull` e aggiornare le dipendenze), oppure usa l'endpoint headless `POST /api/v1/system/update/apply`.
-- **Installer Windows (`.msi`):** scarica ed esegui `DiamondSyncServer-v1.0.1-windows-x64.msi`; l'aggiornamento mantiene i dati e la configurazione esistenti.
-- **Pacchetto Debian / Ubuntu (`.deb`):** scarica `diamond-sync-server_1.0.1_all.deb` ed esegui:
-  ```bash
-  sudo apt install -y ./diamond-sync-server_1.0.1_all.deb
-  sudo systemctl restart diamond-sync
-  ```
+### Nuova icona ufficiale per `DiamondSyncServer.exe` & solo Portable su Windows
+- **Icona Diamond Sync integrata:** generata l'icona multi-risoluzione `app/static/app-icon.ico` (16×16 → 256×256) fedele al logo ufficiale (sfondo sfumato celeste/blu con diamante bianco) e incorporata direttamente nell'eseguibile `DiamondSyncServer.exe`.
+- **Solo versione Portable `.zip` su Windows:** rimosso l'installer `.msi` (che installava in `Program Files` causando blocchi di scrittura sui file di configurazione/database) per offrire una distribuzione Windows pulita, immediata e pronta all'uso da qualsiasi cartella.
 
 ---
 
 ## Pacchetti inclusi nella Release
 
-- **`DiamondSyncServer-v1.0.1-windows-x64.msi`** — Installer nativo Windows 64-bit.
-- **`DiamondSyncServer-v1.0.1-windows-x64-portable.zip`** — Versione portabile Windows senza installazione.
-- **`diamond-sync-server_1.0.1_all.deb`** — Pacchetto Debian/Ubuntu con servizio `systemd`.
+- **`DiamondSyncServer-v1.0.2-windows-x64-portable.zip`** — Versione portabile Windows 64-bit con icona ufficiale Diamond Sync (estrai e avvia `DiamondSyncServer.exe`).
+- **`diamond-sync-server_1.0.2_all.deb`** — Pacchetto Debian/Ubuntu con servizio `systemd`.
 - **`install-linux.sh`** — Script di installazione automatica per server Linux.

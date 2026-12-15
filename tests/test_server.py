@@ -44,7 +44,7 @@ def test_health_and_debug_vs_production_modes(tmp_path: Path):
     with TestClient(app_dbg) as client:
         r = client.get("/api/v1/health")
         assert r.status_code == 200
-        assert r.json() == {"status": "ok", "version": "1.0.1", "env": "debug"}
+        assert r.json() == {"status": "ok", "version": "1.0.2", "env": "debug"}
         assert "charset=utf-8" in r.headers["content-type"].lower()
         assert client.get("/docs").status_code == 200
 
@@ -58,7 +58,7 @@ def test_health_and_debug_vs_production_modes(tmp_path: Path):
     with TestClient(app_prod) as client:
         r = client.get("/api/v1/health")
         assert r.status_code == 200
-        assert r.json() == {"status": "ok", "version": "1.0.1", "env": "production"}
+        assert r.json() == {"status": "ok", "version": "1.0.2", "env": "production"}
         assert client.get("/docs").status_code == 404
     assert not cfg_prod.log_file_path.exists()
 
@@ -962,6 +962,82 @@ def test_admin_profile_avatar_studio(tmp_path: Path):
         api_img = client.get("/api/v1/profile/avatar", headers={"Authorization": f"Bearer {tok}"})
         assert api_img.status_code == 200
         assert api_img.content == adm_img.content
+
+
+def test_promoted_admin_can_access_both_portal_and_admin(tmp_path: Path):
+    """Un utente promosso ad Admin deve poter usare sia tutte le impostazioni utente (/portal) sia /admin."""
+    cfg = _make_cfg(tmp_path, mode="production", logging_enabled=False)
+    app = create_app(cfg)
+
+    with TestClient(app) as client:
+        # 1. Registra un utente normale e accedi al portale (ha solo USER_COOKIE)
+        reg = client.post(
+            "/api/v1/auth/register",
+            json={
+                "email": "stefano.promoted@esempio.it",
+                "password": "PasswordPromossa123!",
+                "first_name": "Stefano",
+                "last_name": "Test",
+            },
+        )
+        assert reg.status_code == 201
+        user_id = app.state.db.get_user_by_email("stefano.promoted@esempio.it")["id"]
+
+        r_login = client.post(
+            "/portal/login",
+            data={"email": "stefano.promoted@esempio.it", "password": "PasswordPromossa123!"},
+            follow_redirects=False,
+        )
+        assert r_login.status_code == 303
+        assert r_login.headers["location"] == "/portal"
+
+        # Prima della promozione NON accede ad /admin
+        assert client.get("/admin", follow_redirects=False).status_code == 303
+        assert client.get("/admin/api/metrics").status_code == 401
+
+        # 2. Promuovi l'utente ad Admin nel DB
+        app.state.db.admin_update_user(user_id, is_admin=True)
+
+        # Anche senza rifare il login, ora accede subito ad /admin E vede entrambi i menu nella sidebar!
+        adm_page = client.get("/admin", follow_redirects=False)
+        assert adm_page.status_code == 200
+        assert 'href="/portal#profile"' in adm_page.text
+        assert 'href="/portal#stock"' in adm_page.text
+        assert client.get("/admin/api/metrics").status_code == 200
+
+        # E continua ad accedere normalmente a /portal con il menu Amministrazione completo nella sidebar!
+        portal_page = client.get("/portal", follow_redirects=False)
+        assert portal_page.status_code == 200
+        assert 'href="/admin#overview"' in portal_page.text
+        assert 'href="/admin#users"' in portal_page.text
+        assert 'id="u-profile-form"' in portal_page.text
+
+        # Puo salvare le proprie impostazioni utente (nome, brand, tema) dal Portale
+        upd = client.put(
+            "/portal/api/profile",
+            json={
+                "first_name": "Stefano",
+                "last_name": "Admin",
+                "email": "stefano.promoted@esempio.it",
+                "active_brand": "Samsung",
+                "app_theme": "celestial",
+            },
+        )
+        assert upd.status_code == 200
+        assert upd.json()["profile"]["active_brand"] == "Samsung"
+
+        # 3. Anche dopo logout + nuovo login (redirect verso /admin), /portal e /portal/api/* restano accessibili
+        client.post("/portal/logout")
+        relogin = client.post(
+            "/portal/login",
+            data={"email": "stefano.promoted@esempio.it", "password": "PasswordPromossa123!"},
+            follow_redirects=False,
+        )
+        assert relogin.status_code == 303
+        assert relogin.headers["location"] == "/admin"
+        assert client.get("/portal").status_code == 200
+        assert client.get("/portal/api/summary").json()["active_brand"] == "Samsung"
+
 
 
 

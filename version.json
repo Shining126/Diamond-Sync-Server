@@ -1,14 +1,13 @@
 {
-  "version": "1.0.1",
-  "build": 2,
+  "version": "1.0.2",
+  "build": 3,
   "released_at": "2026-12-15",
   "min_python": "3.11",
-  "changelog": "Diamond Sync Server v1.0.1 (Build 2): aggiunta la personalizzazione dell'immagine profilo per l'account Amministratore nella Dashboard Admin (11 stili predefiniti, colore RGB personalizzato e caricamento foto PNG/JPG/WebP) con anteprima live nella sidebar e sincronizzazione automatica verso app Android e Portale Utente.",
+  "changelog": "Diamond Sync Server v1.0.2 (Build 3): risolto il bug degli utenti promossi ad Admin che ora vedono e usano sempre sia le impostazioni/spazio utente (/portal) sia il pannello amministratore (/admin) nella stessa barra laterale; aggiunta l'icona ufficiale Diamond Sync (celeste/blu con diamante bianco) all'eseguibile Windows e rimossa la build .msi in favore della sola versione Portable .zip.",
   "release_url": "https://github.com/Shining126/Diamond-Sync-Server/releases/latest",
   "downloads": {
-    "windows_msi": "https://github.com/Shining126/Diamond-Sync-Server/releases/latest/download/DiamondSyncServer-v1.0.1-windows-x64.msi",
-    "windows_portable": "https://github.com/Shining126/Diamond-Sync-Server/releases/latest/download/DiamondSyncServer-v1.0.1-windows-x64-portable.zip",
-    "linux_deb": "https://github.com/Shining126/Diamond-Sync-Server/releases/latest/download/diamond-sync-server_1.0.1_all.deb",
+    "windows_portable": "https://github.com/Shining126/Diamond-Sync-Server/releases/latest/download/DiamondSyncServer-v1.0.2-windows-x64-portable.zip",
+    "linux_deb": "https://github.com/Shining126/Diamond-Sync-Server/releases/latest/download/diamond-sync-server_1.0.2_all.deb",
     "linux_script": "https://raw.githubusercontent.com/Shining126/Diamond-Sync-Server/main/packaging/linux/install.sh"
   }
 }

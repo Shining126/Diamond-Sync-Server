@@ -80,15 +80,44 @@
       </div>
 
       <div>
-        <div class="sidebar-section-label">Collegamenti Rapidi</div>
-        <div class="sidebar-nav">
-          <a class="sidebar-link" href="/portal" target="_blank">
+        <div class="sidebar-section-label">Il Tuo Spazio Utente</div>
+        <nav class="sidebar-nav">
+          <a class="sidebar-link" href="/portal#overview">
+            <span class="sidebar-link-main">
+              <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              <span>Panoramica Personale</span>
+            </span>
+          </a>
+          <a class="sidebar-link" href="/portal#stock">
+            <span class="sidebar-link-main">
+              <svg class="icon" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+              <span>Inventario Stock</span>
+            </span>
+          </a>
+          <a class="sidebar-link" href="/portal#snapshots">
+            <span class="sidebar-link-main">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+              <span>Snapshot Storici</span>
+            </span>
+          </a>
+          <a class="sidebar-link" href="/portal#profile">
             <span class="sidebar-link-main">
               <svg class="icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-              <span>Portale Utente</span>
+              <span>Profilo &amp; Impostazioni</span>
             </span>
-            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
           </a>
+          <a class="sidebar-link" href="/portal#backup">
+            <span class="sidebar-link-main">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Backup .zip</span>
+            </span>
+          </a>
+        </nav>
+      </div>
+
+      <div>
+        <div class="sidebar-section-label">Collegamenti Rapidi</div>
+        <div class="sidebar-nav">
           <a class="sidebar-link" href="/register" target="_blank">
             <span class="sidebar-link-main">
               <svg class="icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
@@ -508,6 +537,12 @@
                 <tr><td class="kv-key">Accesso unificato</td><td class="kv-val">/portal</td></tr>
                 <tr><td class="kv-key">Durata sessione</td><td class="kv-val">{{ cfg.admin.session_expire_hours }} ore</td></tr>
               </table>
+              <div style="margin-top:14px;">
+                <a class="btn btn-ghost btn-sm btn-block" href="/portal#profile">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                  Apri Profilo &amp; Impostazioni App (Nome, Brand, Tema, Gemini)
+                </a>
+              </div>
             </div>
           </div>
         </div>
