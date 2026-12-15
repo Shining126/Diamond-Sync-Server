@@ -44,7 +44,7 @@ def test_health_and_debug_vs_production_modes(tmp_path: Path):
     with TestClient(app_dbg) as client:
         r = client.get("/api/v1/health")
         assert r.status_code == 200
-        assert r.json() == {"status": "ok", "version": "1.0.0", "env": "debug"}
+        assert r.json() == {"status": "ok", "version": "1.0.1", "env": "debug"}
         assert "charset=utf-8" in r.headers["content-type"].lower()
         assert client.get("/docs").status_code == 200
 
@@ -58,7 +58,7 @@ def test_health_and_debug_vs_production_modes(tmp_path: Path):
     with TestClient(app_prod) as client:
         r = client.get("/api/v1/health")
         assert r.status_code == 200
-        assert r.json() == {"status": "ok", "version": "1.0.0", "env": "production"}
+        assert r.json() == {"status": "ok", "version": "1.0.1", "env": "production"}
         assert client.get("/docs").status_code == 404
     assert not cfg_prod.log_file_path.exists()
 
@@ -881,6 +881,88 @@ def test_production_mode_metrics_logs_and_portal_summary(tmp_path: Path):
         ps = client.get("/portal/api/summary")
         assert ps.status_code == 200
         assert ps.json()["revision"] == 0
+
+
+def test_admin_profile_avatar_studio(tmp_path: Path):
+    """Verifica personalizzazione immagine profilo Admin (preset, RGB, upload, sync API v1)."""
+    from PIL import Image
+
+    cfg = _make_cfg(tmp_path, mode="debug", logging_enabled=False)
+    app = create_app(cfg)
+
+    with TestClient(app) as client:
+        # Senza login admin -> 401
+        assert client.post("/admin/api/avatar/preset", json={"preset_id": 0}).status_code == 401
+
+        # Login unificato come Admin
+        r_login = client.post(
+            "/portal/login",
+            data={"email": "admin", "password": "FixedTestAdmin#999!"},
+            follow_redirects=False,
+        )
+        assert r_login.status_code == 303
+        assert r_login.headers["location"] == "/admin"
+
+        # Verifica che la dashboard renderizzi lo studio avatar admin e l'avatar nella sidebar
+        dash = client.get("/admin")
+        assert dash.status_code == 200
+        assert 'id="admin-sb-avatar"' in dash.text
+        assert 'id="a-studio-avatar"' in dash.text
+
+        # 1. Applica preset ufficiale
+        pr = client.post("/admin/api/avatar/preset", json={"preset_id": 3})
+        assert pr.status_code == 200
+        pr_data = pr.json()
+        assert pr_data["ok"] is True
+        assert len(pr_data["avatar_hash"]) == 64
+
+        # 2. Applica colore RGB personalizzato
+        rgb_res = client.post("/admin/api/avatar/rgb", json={"rgb": [220, 38, 38]})
+        assert rgb_res.status_code == 200
+        rgb_data = rgb_res.json()
+        assert rgb_data["avatar_color"] == "#DC2626"
+        assert rgb_data["avatar_rgb"] == [220, 38, 38]
+        assert rgb_data["avatar_hash"] != pr_data["avatar_hash"]
+
+        # 3. Upload file non valido -> 400 INVALID_IMAGE
+        bad_up = client.post(
+            "/admin/api/avatar/upload",
+            files={"file": ("not-an-image.txt", b"hello world", "text/plain")},
+        )
+        assert bad_up.status_code == 400
+        assert bad_up.json()["error"]["code"] == "INVALID_IMAGE"
+
+        # 4. Upload foto valida (JPG -> convertita in PNG 256x256)
+        buf = io.BytesIO()
+        Image.new("RGB", (320, 200), (16, 185, 129)).save(buf, format="JPEG")
+        up = client.post(
+            "/admin/api/avatar/upload",
+            files={"file": ("admin_photo.jpg", buf.getvalue(), "image/jpeg")},
+        )
+        assert up.status_code == 200
+        up_data = up.json()
+        assert up_data["ok"] is True
+        assert len(up_data["avatar_hash"]) == 64
+
+        # 5. Servito sia su /admin/api/users/{id}/avatar che su /api/v1/profile/avatar
+        users = client.get("/admin/api/users").json()["users"]
+        admin_row = next(u for u in users if u["email"] == cfg.admin.email)
+        assert admin_row["avatar_hash"] == up_data["avatar_hash"]
+
+        adm_img = client.get(f"/admin/api/users/{admin_row['id']}/avatar")
+        assert adm_img.status_code == 200
+        assert adm_img.headers["content-type"] == "image/png"
+        with Image.open(io.BytesIO(adm_img.content)) as im:
+            assert im.size == (256, 256)
+
+        tok = client.post(
+            "/api/v1/auth/login",
+            json={"email": cfg.admin.email, "password": "FixedTestAdmin#999!"},
+        ).json()["token"]
+        api_img = client.get("/api/v1/profile/avatar", headers={"Authorization": f"Bearer {tok}"})
+        assert api_img.status_code == 200
+        assert api_img.content == adm_img.content
+
 
 
 

@@ -4,10 +4,19 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, Form, Query, Request
+from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response
 
 from app import APP_VERSION
+from app.avatar import (
+    OFFICIAL_AVATAR_PRESETS,
+    derive_palette_from_rgb,
+    hex_to_rgb,
+    normalize_web_upload_to_png,
+    parse_rgb,
+    render_mesh_avatar_png,
+    rgb_to_hex,
+)
 from app.backup_zip import export_backup_zip
 from app.config import persist_admin_password_in_toml
 from app.database import EmailAlreadyExistsError
@@ -133,6 +142,7 @@ async def admin_dashboard(request: Request):
     if not admin:
         return RedirectResponse(url="/portal", status_code=303)
 
+    admin_profile = request.app.state.db.build_profile_dict(admin)
     return request.app.state.templates.TemplateResponse(
         request=request,
         name="admin_dashboard.html",
@@ -140,6 +150,8 @@ async def admin_dashboard(request: Request):
             "cfg": cfg,
             "version": APP_VERSION,
             "admin": admin,
+            "admin_profile": admin_profile,
+            "avatar_presets": OFFICIAL_AVATAR_PRESETS,
         },
     )
 
@@ -461,6 +473,97 @@ async def admin_change_password(
         persisted_toml,
     )
     return JSONResponse({"ok": True, "persisted_in_config": persisted_toml})
+
+
+@router.post("/api/avatar/preset")
+async def admin_avatar_preset(
+    request: Request,
+    admin: dict[str, Any] = Depends(require_admin_api),
+) -> JSONResponse:
+    """Applica uno degli 11 stili mesh-gradient ufficiali al profilo Admin e salva il PNG 256x256."""
+    body = await request.json()
+    try:
+        preset_id = int(body.get("preset_id"))
+    except (TypeError, ValueError) as exc:
+        raise ApiError(400, "VALIDATION_ERROR", "preset_id non valido.") from exc
+
+    preset = next((p for p in OFFICIAL_AVATAR_PRESETS if p["id"] == preset_id), None)
+    if not preset:
+        raise ApiError(404, "NOT_FOUND", "Stile profilo non trovato.")
+
+    palette = list(preset["palette"])
+    mid_hex = palette[1]
+    mid_rgb = hex_to_rgb(mid_hex)
+    png_bytes = render_mesh_avatar_png(palette)
+
+    res = request.app.state.db.save_user_avatar(
+        admin["id"],
+        png_bytes,
+        "image/png",
+        avatar_palette=palette,
+        avatar_rgb=mid_rgb,
+        avatar_color=mid_hex,
+    )
+    res.update({"avatar_color": mid_hex, "avatar_rgb": mid_rgb, "avatar_palette": palette})
+    request.app.state.logger.info("Admin %s ha applicato il preset avatar #%s", admin["email"], preset_id)
+    return JSONResponse(res)
+
+
+@router.post("/api/avatar/rgb")
+async def admin_avatar_rgb(
+    request: Request,
+    admin: dict[str, Any] = Depends(require_admin_api),
+) -> JSONResponse:
+    """Genera un PNG 256x256 mesh-gradient a 3 toni dal colore RGB/HEX scelto dall'Admin."""
+    body = await request.json()
+    rgb = parse_rgb(body.get("rgb"))
+    if rgb is None and body.get("color"):
+        rgb = hex_to_rgb(str(body["color"]))
+    if rgb is None:
+        raise ApiError(400, "VALIDATION_ERROR", "Specifica un colore RGB [R, G, B] o HEX #RRGGBB valido.")
+
+    hex_color = rgb_to_hex(rgb)
+    palette = derive_palette_from_rgb(rgb)
+    png_bytes = render_mesh_avatar_png(palette)
+
+    res = request.app.state.db.save_user_avatar(
+        admin["id"],
+        png_bytes,
+        "image/png",
+        avatar_palette=palette,
+        avatar_rgb=rgb,
+        avatar_color=hex_color,
+    )
+    res.update({"avatar_color": hex_color, "avatar_rgb": rgb, "avatar_palette": palette})
+    request.app.state.logger.info("Admin %s ha aggiornato il colore avatar (%s)", admin["email"], hex_color)
+    return JSONResponse(res)
+
+
+@router.post("/api/avatar/upload")
+async def admin_avatar_upload(
+    request: Request,
+    file: UploadFile = File(...),
+    admin: dict[str, Any] = Depends(require_admin_api),
+) -> JSONResponse:
+    """Carica un'immagine profilo personalizzata per l'Admin (PNG/JPEG/WebP <= 2 MB -> PNG 256x256)."""
+    raw = await file.read()
+    try:
+        png_bytes, avg_rgb, palette = normalize_web_upload_to_png(raw)
+    except ValueError as exc:
+        raise ApiError(400, "INVALID_IMAGE", str(exc)) from exc
+
+    hex_color = rgb_to_hex(avg_rgb)
+    res = request.app.state.db.save_user_avatar(
+        admin["id"],
+        png_bytes,
+        "image/png",
+        avatar_palette=palette,
+        avatar_rgb=avg_rgb,
+        avatar_color=hex_color,
+    )
+    res.update({"avatar_color": hex_color, "avatar_rgb": avg_rgb, "avatar_palette": palette})
+    request.app.state.logger.info("Admin %s ha caricato una foto profilo personalizzata", admin["email"])
+    return JSONResponse(res)
 
 
 @router.get("/api/updates/check")

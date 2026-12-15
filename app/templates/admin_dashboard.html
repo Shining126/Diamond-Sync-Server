@@ -124,8 +124,25 @@
         </div>
       </div>
 
-      <div class="sidebar-admin-box">
-        <span class="sidebar-admin-email" title="{{ admin.email }}">{{ admin.email }}</span>
+      <div class="sidebar-admin-box" style="gap:10px;">
+        <button type="button" onclick="navigateTo('account')" title="Modifica profilo e immagine" style="display:flex; align-items:center; gap:10px; min-width:0; flex:1; background:transparent; border:0; padding:0; color:inherit; cursor:pointer; text-align:left;">
+          <div id="admin-sb-avatar" class="avatar" style="background:{{ admin_profile.avatar_color or '#2563EB' }}; width:34px; height:34px; font-size:12px;">
+            {% if admin_profile.avatar_hash %}
+              <img id="admin-sb-avatar-img" class="avatar-img" src="/admin/api/users/{{ admin.id }}/avatar?v={{ admin_profile.avatar_hash }}" alt="Avatar Admin" />
+            {% else %}
+              <img id="admin-sb-avatar-img" class="avatar-img" src="" alt="" style="display:none;" />
+            {% endif %}
+            <span id="admin-sb-avatar-initials" class="avatar-initials">
+              {{ ((admin_profile.first_name[:1] if admin_profile.first_name else '') + (admin_profile.last_name[:1] if admin_profile.last_name else '') or admin.email[:1])|upper }}
+            </span>
+          </div>
+          <div style="min-width:0; flex:1;">
+            <div style="font-weight:700; font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+              {{ (admin_profile.first_name ~ ' ' ~ admin_profile.last_name).strip() or 'Amministratore' }}
+            </div>
+            <span class="sidebar-admin-email" title="{{ admin.email }}" style="display:block;">{{ admin.email }}</span>
+          </div>
+        </button>
         <a class="btn btn-danger btn-sm" href="/admin/logout" title="Esci">
           <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
         </a>
@@ -360,65 +377,138 @@
       <!-- PAGINA 5: ACCOUNT & PASSWORD ADMIN -->
       <section id="view-account" class="page-view">
         <div class="grid grid-2">
-          <div class="card">
-            <div class="card-title">
-              <span style="display:flex; align-items:center; gap:8px;">
-                <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                Aggiorna Password Amministratore
-              </span>
-            </div>
-            <p class="muted" style="margin-top:0; font-size:13px;">
-              La nuova password viene salvata in modo cifrato e sincronizzata con la configurazione del server.
-            </p>
-            <form id="admin-password-form" onsubmit="saveAdminPassword(event)">
-              <div class="form-group">
-                <label for="apw-current">Password Attuale *</label>
-                <div class="password-wrap">
-                  <input id="apw-current" type="password" required autocomplete="current-password" placeholder="••••••••" />
-                  <button type="button" class="password-toggle" data-pw-toggle="apw-current" aria-label="Mostra password">
-                    <svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                  </button>
-                </div>
-              </div>
-              <div class="form-group">
-                <label for="apw-new">Nuova Password * (min. {{ cfg.security.min_password_length }} caratteri)</label>
-                <div class="password-wrap">
-                  <input id="apw-new" type="password" required minlength="{{ cfg.security.min_password_length }}" autocomplete="new-password" placeholder="••••••••" />
-                  <button type="button" class="password-toggle" data-pw-toggle="apw-new" aria-label="Mostra nuova password">
-                    <svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                  </button>
-                </div>
-              </div>
-              <div class="form-group">
-                <label for="apw-confirm">Conferma Nuova Password *</label>
-                <div class="password-wrap">
-                  <input id="apw-confirm" type="password" required minlength="{{ cfg.security.min_password_length }}" autocomplete="new-password" placeholder="••••••••" />
-                  <button type="button" class="password-toggle" data-pw-toggle="apw-confirm" aria-label="Mostra conferma password">
-                    <svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                  </button>
-                </div>
-              </div>
-              <button type="submit" class="btn btn-primary btn-block">
-                <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
-                Aggiorna Password Admin
-              </button>
-            </form>
-          </div>
-
+          <!-- Studio Immagine Profilo Admin -->
           <div class="card" style="align-self:start;">
             <div class="card-title">
               <span style="display:flex; align-items:center; gap:8px;">
-                <svg class="icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
-                Dettagli Sessione Admin
+                <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                Immagine Profilo Admin
               </span>
             </div>
-            <table class="kv-table">
-              <tr><td class="kv-key">ID Utente</td><td class="kv-val">#{{ admin.id }}</td></tr>
-              <tr><td class="kv-key">E-mail</td><td class="kv-val">{{ admin.email }}</td></tr>
-              <tr><td class="kv-key">Username rapido</td><td class="kv-val">{{ cfg.admin.username if admin.email == cfg.admin.email else '-' }}</td></tr>
-              <tr><td class="kv-key">Accesso unificato</td><td class="kv-val">/portal</td></tr>
-              <tr><td class="kv-key">Durata sessione</td><td class="kv-val">{{ cfg.admin.session_expire_hours }} ore</td></tr>
-            </table>
+
+            <div style="display:flex; align-items:center; gap:16px; margin-bottom:16px; flex-wrap:wrap;">
+              <div id="a-studio-avatar" class="avatar avatar-lg" style="background:{{ admin_profile.avatar_color or '#2563EB' }};">
+                {% if admin_profile.avatar_hash %}
+                  <img id="a-studio-avatar-img" class="avatar-img" src="/admin/api/users/{{ admin.id }}/avatar?v={{ admin_profile.avatar_hash }}" alt="Avatar Admin" />
+                {% else %}
+                  <img id="a-studio-avatar-img" class="avatar-img" src="" alt="" style="display:none;" />
+                {% endif %}
+                <span id="a-studio-initials" class="avatar-initials">
+                  {{ ((admin_profile.first_name[:1] if admin_profile.first_name else '') + (admin_profile.last_name[:1] if admin_profile.last_name else '') or admin.email[:1])|upper }}
+                </span>
+              </div>
+              <div style="min-width:0; flex:1;">
+                <div style="font-weight:700; font-size:14px;">Sfondo del tuo profilo amministratore</div>
+                <div class="muted" style="font-size:12px; margin-top:3px;">
+                  L'immagine scelta viene sincronizzata automaticamente anche sull'app e nel portale utente.
+                </div>
+                <div class="muted" style="font-size:11.5px; margin-top:3px;">
+                  Colore attuale: <code id="a-av-hex">{{ admin_profile.avatar_color }}</code> · RGB <code id="a-av-rgb">{{ admin_profile.avatar_rgb }}</code>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label>Stili predefiniti</label>
+              <div class="preset-grid">
+                {% for pr in avatar_presets %}
+                  <button
+                    type="button"
+                    class="preset-swatch"
+                    title="{{ pr.name }}"
+                    style="background: radial-gradient(circle at 82% 18%, {{ pr.palette[0] }}, transparent 55%), radial-gradient(circle at 18% 85%, {{ pr.palette[2] }}, transparent 58%), {{ pr.palette[1] }};"
+                    onclick="applyAdminAvatarPreset({{ pr.id }}, '{{ pr.name }}')"
+                  ></button>
+                {% endfor %}
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-top:14px;">
+              <label>Scegli un colore personalizzato (RGB)</label>
+              <div class="rgb-row">
+                <input id="a-av-rgb-picker" type="color" value="{{ admin_profile.avatar_color or '#2563EB' }}" style="width:48px; padding:3px; min-height:42px; cursor:pointer;" oninput="syncAdminRgbFromHex(this.value)" />
+                <input id="a-av-r" type="number" min="0" max="255" value="{{ admin_profile.avatar_rgb[0] }}" placeholder="R" oninput="syncAdminHexFromRgb()" />
+                <input id="a-av-g" type="number" min="0" max="255" value="{{ admin_profile.avatar_rgb[1] }}" placeholder="G" oninput="syncAdminHexFromRgb()" />
+                <input id="a-av-b" type="number" min="0" max="255" value="{{ admin_profile.avatar_rgb[2] }}" placeholder="B" oninput="syncAdminHexFromRgb()" />
+              </div>
+              <button type="button" class="btn btn-sm btn-block" style="margin-top:8px;" onclick="applyAdminAvatarRgb()">
+                Applica colore allo sfondo
+              </button>
+            </div>
+
+            <div class="form-group" style="margin-top:14px; margin-bottom:0;">
+              <label for="a-av-file-input">Carica una tua foto (PNG, JPG o WebP · max 2 MB)</label>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <input id="a-av-file-input" type="file" accept="image/png,image/jpeg,image/webp" style="flex:1; min-width:180px;" />
+                <button type="button" class="btn btn-primary btn-sm" onclick="uploadAdminCustomAvatar()">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                  Carica
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid" style="align-content:start;">
+            <div class="card">
+              <div class="card-title">
+                <span style="display:flex; align-items:center; gap:8px;">
+                  <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  Aggiorna Password Amministratore
+                </span>
+              </div>
+              <p class="muted" style="margin-top:0; font-size:13px;">
+                La nuova password viene salvata in modo cifrato e sincronizzata con la configurazione del server.
+              </p>
+              <form id="admin-password-form" onsubmit="saveAdminPassword(event)">
+                <div class="form-group">
+                  <label for="apw-current">Password Attuale *</label>
+                  <div class="password-wrap">
+                    <input id="apw-current" type="password" required autocomplete="current-password" placeholder="••••••••" />
+                    <button type="button" class="password-toggle" data-pw-toggle="apw-current" aria-label="Mostra password">
+                      <svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="apw-new">Nuova Password * (min. {{ cfg.security.min_password_length }} caratteri)</label>
+                  <div class="password-wrap">
+                    <input id="apw-new" type="password" required minlength="{{ cfg.security.min_password_length }}" autocomplete="new-password" placeholder="••••••••" />
+                    <button type="button" class="password-toggle" data-pw-toggle="apw-new" aria-label="Mostra nuova password">
+                      <svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="apw-confirm">Conferma Nuova Password *</label>
+                  <div class="password-wrap">
+                    <input id="apw-confirm" type="password" required minlength="{{ cfg.security.min_password_length }}" autocomplete="new-password" placeholder="••••••••" />
+                    <button type="button" class="password-toggle" data-pw-toggle="apw-confirm" aria-label="Mostra conferma password">
+                      <svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                  Aggiorna Password Admin
+                </button>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-title">
+                <span style="display:flex; align-items:center; gap:8px;">
+                  <svg class="icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                  Dettagli Sessione Admin
+                </span>
+              </div>
+              <table class="kv-table">
+                <tr><td class="kv-key">ID Utente</td><td class="kv-val">#{{ admin.id }}</td></tr>
+                <tr><td class="kv-key">E-mail</td><td class="kv-val">{{ admin.email }}</td></tr>
+                <tr><td class="kv-key">Username rapido</td><td class="kv-val">{{ cfg.admin.username if admin.email == cfg.admin.email else '-' }}</td></tr>
+                <tr><td class="kv-key">Accesso unificato</td><td class="kv-val">/portal</td></tr>
+                <tr><td class="kv-key">Durata sessione</td><td class="kv-val">{{ cfg.admin.session_expire_hours }} ore</td></tr>
+              </table>
+            </div>
           </div>
         </div>
       </section>
@@ -540,7 +630,7 @@ const PAGES = {
   },
   account: {
     title: "Account & Password",
-    subtitle: "Gestisci le credenziali e la sicurezza del tuo account amministratore",
+    subtitle: "Personalizza l'immagine profilo e gestisci le credenziali del tuo account amministratore",
   },
   updates: {
     title: "Aggiornamenti Server",
@@ -1050,6 +1140,103 @@ async function saveAdminPassword(ev) {
       ? "Password admin aggiornata (DB + config.toml)!"
       : "Password admin aggiornata!"
   );
+}
+
+// --- Studio Immagine Profilo Admin ---
+function updateAdminAvatarVisuals(d) {
+  const hash = d.avatar_hash || "";
+  const color = d.avatar_color || "#2563EB";
+  const rgb = d.avatar_rgb || [37, 99, 235];
+  const imgUrl = hash ? `/admin/api/users/${CURRENT_ADMIN_ID}/avatar?v=${encodeURIComponent(hash)}` : "";
+
+  ["admin-sb-avatar", "a-studio-avatar"].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.background = color;
+  });
+  ["admin-sb-avatar-img", "a-studio-avatar-img"].forEach(id => {
+    const img = document.getElementById(id);
+    if (!img) return;
+    if (hash) {
+      img.src = imgUrl;
+      img.style.display = "block";
+    } else {
+      img.style.display = "none";
+      img.removeAttribute("src");
+    }
+  });
+
+  const hexEl = document.getElementById("a-av-hex");
+  const rgbEl = document.getElementById("a-av-rgb");
+  if (hexEl) hexEl.textContent = color;
+  if (rgbEl) rgbEl.textContent = `[${rgb.join(", ")}]`;
+
+  const picker = document.getElementById("a-av-rgb-picker");
+  if (picker && /^#[0-9a-fA-F]{6}$/.test(color)) picker.value = color;
+  if (Array.isArray(rgb) && rgb.length === 3) {
+    document.getElementById("a-av-r").value = rgb[0];
+    document.getElementById("a-av-g").value = rgb[1];
+    document.getElementById("a-av-b").value = rgb[2];
+  }
+}
+
+function syncAdminRgbFromHex(hex) {
+  const clean = (hex || "").replace("#", "");
+  if (clean.length !== 6) return;
+  document.getElementById("a-av-r").value = parseInt(clean.slice(0, 2), 16);
+  document.getElementById("a-av-g").value = parseInt(clean.slice(2, 4), 16);
+  document.getElementById("a-av-b").value = parseInt(clean.slice(4, 6), 16);
+}
+
+function syncAdminHexFromRgb() {
+  const clamp = v => Math.max(0, Math.min(255, parseInt(v || 0, 10) || 0));
+  const toH = v => clamp(v).toString(16).padStart(2, "0");
+  const hex = "#" + toH(document.getElementById("a-av-r").value) + toH(document.getElementById("a-av-g").value) + toH(document.getElementById("a-av-b").value);
+  document.getElementById("a-av-rgb-picker").value = hex;
+}
+
+async function applyAdminAvatarPreset(presetId, name) {
+  const res = await fetch("/admin/api/avatar/preset", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ preset_id: presetId }),
+  });
+  const d = await res.json();
+  if (!res.ok) { showToast(d?.error?.message || "Errore applicazione stile", true); return; }
+  updateAdminAvatarVisuals(d);
+  showToast(`Stile "${name}" applicato al profilo Admin!`);
+  loadUsers();
+}
+
+async function applyAdminAvatarRgb() {
+  const rgb = [
+    Number(document.getElementById("a-av-r").value || 0),
+    Number(document.getElementById("a-av-g").value || 0),
+    Number(document.getElementById("a-av-b").value || 0),
+  ];
+  const res = await fetch("/admin/api/avatar/rgb", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ rgb }),
+  });
+  const d = await res.json();
+  if (!res.ok) { showToast(d?.error?.message || "Errore generazione colore", true); return; }
+  updateAdminAvatarVisuals(d);
+  showToast("Sfondo profilo Admin aggiornato!");
+  loadUsers();
+}
+
+async function uploadAdminCustomAvatar() {
+  const input = document.getElementById("a-av-file-input");
+  if (!input.files || !input.files[0]) { showToast("Seleziona prima un'immagine PNG, JPG o WebP", true); return; }
+  const fd = new FormData();
+  fd.append("file", input.files[0]);
+  const res = await fetch("/admin/api/avatar/upload", { method: "POST", body: fd });
+  const d = await res.json();
+  if (!res.ok) { showToast(d?.error?.message || "Errore caricamento immagine", true); return; }
+  input.value = "";
+  updateAdminAvatarVisuals(d);
+  showToast("Immagine profilo Admin aggiornata!");
+  loadUsers();
 }
 
 async function refreshAll() {

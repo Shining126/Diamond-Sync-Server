@@ -1,26 +1,45 @@
-## Diamond Sync Server v1.0.0 (Build 1)
+# Diamond Sync Server `v1.0.1` (Build 2)
 
-Prima release stabile del backend **Python (FastAPI + SQLite + Jinja2)** per l'app Android **NamaStefano (Diamond Stock IA)**.
+Aggiornamento mirato della serie `1.0.x` che introduce la **personalizzazione completa dell'immagine profilo anche per gli account Amministratore**, allineando la Dashboard Admin alle funzionalità di Avatar Sync già disponibili nel Portale Utente e nell'app Android **NamaStefano**.
 
-### Novità Principali
+---
 
-- **Contratto REST API Completo (`/api/v1/*`):**
-  - Registrazione e autenticazione via e-mail + JWT Bearer (`POST /api/v1/auth/register`, `/login`, `/refresh`, `/logout`), password hashate con **Argon2id** e scadenze `expires_at` in millisecondi UTC.
-  - Sincronizzazione completa del profilo e cifratura a riposo (**Fernet/AES**) opt-in della `gemini_api_key`.
-  - Sincronizzazione inventario smartphone con deduplicazione su chiave logica, transazioni atomiche SQLite WAL, controllo ottimistico `409 REVISION_CONFLICT` e middleware `X-HTTP-Method-Override: PATCH`.
-  - Gestione Snapshot storici (`GET/POST/DELETE /api/v1/snapshots`).
-- **Sincronizzazione Immagine Profilo (PNG 256×256 & RGB):**
-  - Endpoint binari `PUT/GET /api/v1/profile/avatar` con validazione magic bytes (PNG/JPEG/WebP ≤ 2 MB), SHA-256, `ETag` e caching `304 Not Modified`.
-  - 11 stili mesh-gradient ufficiali, generatore PNG 256×256 da colore RGB custom con Pillow e upload foto personalizzate dal Portale Utente.
-- **Interfaccia Web Completa (Desktop & Mobile-First):**
-  - **Login Unificato (`/portal`)** che riconosce automaticamente utenti normali e amministratori senza esporre pagine o pulsanti admin pubblici.
-  - **Dashboard Utente (`/portal`):** sidebar collassabile, panoramica live, ricerca/filtri/gestione inventario stock, snapshot, modifica profilo/nome/email/password/avatar, auto-eliminazione account e import/export backup `.zip` (`config.conf` + `stock.xlsx`).
-  - **Dashboard Admin (`/admin`):** statistiche in tempo reale (CPU, RAM, disco, spazio occupato DB/log/utenti, req/min e latenza), CRUD completa utenti, visualizzatore log, configurazione, cambio password admin e controllo aggiornamenti tramite `version.json`.
-  - **12 temi personalizzati** (chiari e scuri) e icone 100% SVG inline funzionanti offline su LAN.
-- **Altamente Personalizzabile (`config.toml`):**
-  - Modalità `debug` vs `production`, interruttore logging, rotazione file, oscuramento automatico segreti, rate limiting (`429 RATE_LIMITED`) e aggiornamenti headless (`--check-update`, `--update`, `update_token`).
+## Novità di questa versione
 
-### Pacchetti Inclusi in questa Release
+### Studio Immagine Profilo nella Dashboard Admin
+Nella sezione **Account & Password** (`/admin#account`) è ora disponibile il pannello dedicato **Immagine Profilo Admin**, con sincronizzazione immediata verso il database, il Portale Utente e l'app mobile:
 
-- **Windows:** `DiamondSyncServer-v1.0.0-windows-x64.msi` (installer) e `DiamondSyncServer-v1.0.0-windows-x64-portable.zip`
-- **Linux (Debian/Ubuntu/Raspberry Pi):** `diamond-sync-server_1.0.0_all.deb` e `install-linux.sh`
+- **11 stili predefiniti (mesh-gradient):** generazione lato server di un PNG 256×256 con sfumatura a 3 toni ed hash SHA-256 automatico.
+- **Colore personalizzato (RGB / HEX):** selettore colore visuale e campi `R / G / B` che derivano automaticamente una palette coerente a 3 toni.
+- **Caricamento foto personalizzata:** supporto a immagini **PNG, JPEG e WebP** fino a **2 MB**, ritagliate al centro e normalizzate automaticamente in PNG 256×256 (rifiuto sicuro con errore `400 INVALID_IMAGE` per file non validi o troppo grandi).
+- **Anteprima live nella Sidebar Admin:** l'avatar dell'amministratore compare nel footer della barra laterale (cliccabile per aprire subito *Account & Password*) e si aggiorna in tempo reale anche nella tabella *Gestione Utenti* senza ricaricare la pagina.
+- **Sincronizzazione nativa con l'app Android:** l'avatar salvato dall'amministratore è immediatamente esposto sugli endpoint `/api/v1/profile`, `/api/v1/profile/avatar` (con supporto `ETag` / `304 Not Modified`) e `/admin/api/users/{id}/avatar`.
+
+---
+
+## Nuovi endpoint Admin API
+
+- `POST /admin/api/avatar/preset` — applica uno degli 11 stili mesh-gradient all'account admin corrente.
+- `POST /admin/api/avatar/rgb` — genera e salva lo sfondo PNG 256×256 a partire da `[R, G, B]` o `#RRGGBB`.
+- `POST /admin/api/avatar/upload` — carica e normalizza una foto profilo personalizzata (`multipart/form-data`, max 2 MB).
+
+---
+
+## Come aggiornare da `v1.0.0`
+
+- **Installazione da Git (Linux / Windows):** apri **Admin Dashboard → Aggiornamenti**, verifica la nuova versione tramite `version.json` e premi **Aggiorna ora** (crea automaticamente un backup del database prima di eseguire `git pull` e aggiornare le dipendenze), oppure usa l'endpoint headless `POST /api/v1/system/update/apply`.
+- **Installer Windows (`.msi`):** scarica ed esegui `DiamondSyncServer-v1.0.1-windows-x64.msi`; l'aggiornamento mantiene i dati e la configurazione esistenti.
+- **Pacchetto Debian / Ubuntu (`.deb`):** scarica `diamond-sync-server_1.0.1_all.deb` ed esegui:
+  ```bash
+  sudo apt install -y ./diamond-sync-server_1.0.1_all.deb
+  sudo systemctl restart diamond-sync
+  ```
+
+---
+
+## Pacchetti inclusi nella Release
+
+- **`DiamondSyncServer-v1.0.1-windows-x64.msi`** — Installer nativo Windows 64-bit.
+- **`DiamondSyncServer-v1.0.1-windows-x64-portable.zip`** — Versione portabile Windows senza installazione.
+- **`diamond-sync-server_1.0.1_all.deb`** — Pacchetto Debian/Ubuntu con servizio `systemd`.
+- **`install-linux.sh`** — Script di installazione automatica per server Linux.
