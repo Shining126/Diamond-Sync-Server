@@ -1,4 +1,4 @@
-# Diamond Sync Server v1.0.0
+# Diamond Sync Server
 
 Backend web leggero, leggibile e altamente personalizzabile in **Python (FastAPI + SQLite + Jinja2)** per l'app Android **NamaStefano (Diamond Stock IA)**.
 
@@ -73,6 +73,38 @@ Configurabile in `config.toml` (`[server].mode`) oppure da riga di comando:
 - **Emulatore Android (AVD):** `http://10.0.2.2:8000`
 - **Smartphone fisico su stessa Wi-Fi:** `http://<IP_LOCALE_PC>:8000` (con porta TCP `8000` aperta su firewall)
 - **Browser locale:** `http://127.0.0.1:8000/portal` e `http://127.0.0.1:8000/register`
+
+---
+
+## Aggiornamento su Linux (Debian / Ubuntu `.deb`)
+
+Quando aggiorni il pacchetto `.deb`, la configurazione (`/etc/diamond-sync/config.toml`) e tutti i dati del server (`/var/lib/diamond-sync/` — database SQLite, backup e log) vengono **preservati automaticamente**.
+
+### Aggiornamento rapido all'ultima versione (da `version.json`)
+Usa `wget` e `python3` (non richiede `curl`; aggiungi `sudo` se non sei già `root`):
+
+```bash
+URL=$(wget -qO- https://raw.githubusercontent.com/Shining126/Diamond-Sync-Server/refs/heads/main/version.json | python3 -c "import sys, json; print(json.load(sys.stdin)['downloads']['linux_deb'])") && \
+wget -O /tmp/diamond-sync-latest.deb "$URL" && \
+sudo apt install -y /tmp/diamond-sync-latest.deb && \
+sudo systemctl restart diamond-sync && \
+rm -f /tmp/diamond-sync-latest.deb
+```
+
+### Aggiornamento manuale a una versione specifica
+```bash
+wget https://github.com/Shining126/Diamond-Sync-Server/releases/download/v1.0.2/diamond-sync-server_1.0.2_all.deb
+sudo apt install -y ./diamond-sync-server_1.0.2_all.deb
+sudo systemctl restart diamond-sync
+```
+
+> **Nota:** se durante l'installazione `apt` chiede cosa fare con `/etc/diamond-sync/config.toml`, scegli di **mantenere la versione locale (`N`)** per conservare password admin, chiavi e impostazioni.
+
+### Verifica stato e versione attiva
+```bash
+sudo systemctl status diamond-sync --no-pager
+wget -qO- http://127.0.0.1:8000/api/v1/health && echo
+```
 
 ---
 
