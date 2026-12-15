@@ -120,38 +120,4 @@ Durante i test reali su emulatore Android e browser desktop/mobile sono stati in
 7. **Layout mobile, sidebar toggle e sicurezza accesso:** eliminati gli overflow orizzontali su smartphone (`360px–430px`), reso il pulsante menu un vero toggle (collassa/espande su desktop, drawer su mobile), rimossa la `X` superflua dalla sidebar, unificato il login su `/portal` eliminando ogni pulsante pubblico verso `/admin` e aggiunto il cambio password per l'amministratore.
 
 ---
-
-## Aggiornamenti & Pacchetti Release (Windows `.msi` / Linux `.deb`)
-
-### Verifica e Aggiornamento Automatico
-Il server controlla l'ultima versione direttamente tramite le **GitHub Releases** di `Shining126/Diamond-Sync-Server`:
-- **Da Dashboard Admin (`/admin#updates`):** verifica l'ultima release, mostra note di rilascio e download (`.msi` / `.deb`) e consente l'aggiornamento con 1 clic (esegue automaticamente il backup del DB prima di `git pull --ff-only` + `pip install`).
-- **Senza Dashboard Admin (`admin.enabled = false` / automazioni):**
-  - Da terminale / cron: `python run.py --check-update` e `python run.py --update`.
-  - Via API headless (impostando `[updates].update_token` in `config.toml`): `GET /api/v1/system/update/check` e `POST /api/v1/system/update/apply` con `Authorization: Bearer <update_token>`.
-
-### Installazione Rapida Linux (Script Automatico o `.deb`)
-```bash
-# Opzione 1: Script one-liner (installa Python, venv, clona il repo e attiva systemd)
-curl -fsSL https://raw.githubusercontent.com/Shining126/Diamond-Sync-Server/main/packaging/linux/install.sh | sudo bash
-
-# Opzione 2: Pacchetto Debian/Ubuntu (.deb scaricato dalla pagina Releases)
-sudo apt install ./diamond-sync-server_1.0.0_all.deb
-```
-
-### Creare una nuova Release automatica su GitHub (Windows `.msi` + Linux `.deb`)
-La workflow [release.yml](.github/workflows/release.yml) esegue i test e genera automaticamente l'installer Windows `.msi`, lo `.zip` portable e il pacchetto Linux `.deb` ad ogni nuovo tag `v*.*.*`:
-```powershell
-git tag v1.0.0
-git push origin main --tags
-```
-
----
-
-## Test Automatici
-
-```powershell
-.\.venv\Scripts\pytest.exe -v
-```
-
 La suite copre modalità `debug`/`production`, flusso completo di sync Android, cifratura `gemini_api_key`, conflitti `409 REVISION_CONFLICT`, `X-HTTP-Method-Override: PATCH`, rate limiting `429`, registrazione API/web, Avatar Sync (`PUT/GET`, `ETag/304`, preset e RGB), Dashboard Utente (profilo, stock, backup `.zip`, auto-eliminazione) e Dashboard Admin (metriche, CRUD, cambio password).
