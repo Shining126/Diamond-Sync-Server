@@ -1,0 +1,72 @@
+# Diamond Sync Server v1.0.0 - Template di Configurazione
+# Copia questo file in config.toml e personalizza i segreti prima di andare in produzione.
+
+[server]
+mode = "production"
+host = "0.0.0.0"
+port = 8000
+public_url = ""
+default_web_theme = "diamond-dark"
+allow_public_registration = true
+enable_api_docs_in_debug = true
+max_upload_mb = 10
+cors_origins = ["*"]
+ssl_enabled = false
+ssl_certfile = ""
+ssl_keyfile = ""
+
+[logging]
+enabled = true
+log_to_console = true
+log_to_file = true
+log_file = "logs/server.log"
+max_bytes = 5242880
+backup_count = 5
+production_level = "INFO"
+debug_level = "DEBUG"
+log_http_requests = true
+log_http_bodies_in_debug = true
+log_sql_queries_in_debug = true
+
+[admin]
+enabled = true
+username = "admin"
+email = "admin@namastefano.local"
+password = "CHANGE_ME_STRONG_PASSWORD"
+sync_fixed_password_on_startup = true
+session_expire_hours = 24
+
+[security]
+jwt_secret = "CHANGE_ME_RANDOM_HEX_64"
+jwt_expire_hours = 168
+encryption_key = "CHANGE_ME_RANDOM_ENCRYPTION_KEY"
+session_secret = "CHANGE_ME_RANDOM_SESSION_KEY"
+min_password_length = 8
+rate_limit_enabled = true
+rate_limit_requests = 120
+rate_limit_window_seconds = 60
+login_rate_limit_requests = 15
+login_rate_limit_window_seconds = 60
+
+[database]
+path = "data/diamond_sync.db"
+backup_dir = "data/backups"
+
+[defaults]
+active_brand = "Google"
+app_theme = "auto"
+avatar_color = "#2563EB"
+custom_accent_color = "#2563EB"
+update_server_url = "https://raw.githubusercontent.com/Shining126/NamaStefano/refs/heads/main/version.json"
+auto_check_update = true
+logging_enabled = true
+cheat_pdf_enabled = false
+privacy_consent_accepted = false
+
+[updates]
+enabled = true
+github_repo = "Shining126/Diamond-Sync-Server"
+version_url = "https://raw.githubusercontent.com/Shining126/Diamond-Sync-Server/refs/heads/main/version.json"
+check_timeout_seconds = 8
+auto_backup_before_update = true
+update_token = ""

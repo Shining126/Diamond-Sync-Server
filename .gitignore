@@ -1,0 +1,60 @@
+# =============================================================================
+# Diamond Sync Server v1.0.0 — .gitignore (Sicurezza & Pulizia per GitHub)
+# =============================================================================
+
+# Configurazione locale con password fissa admin, JWT secret e chiave di cifratura
+# (In GitHub va caricato solo example/config.example.toml!)
+config.toml
+.env
+.env.*
+
+# Documenti locali / specifiche AI e PDF
+agentics/
+*.pdf
+
+# Database SQLite, dati utente e backup
+data/
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# Log del server
+logs/
+*.log
+*.log.*
+
+# Certificati TLS/SSL privati
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+
+# Ambiente virtuale Python e bytecode
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+
+# Test e cache
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# File di sistema e IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+Thumbs.db
+desktop.ini

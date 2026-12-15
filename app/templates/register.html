@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}Registrati — Diamond Sync System{% endblock %}
+
+{% block nav_links %}
+  <a class="btn btn-ghost btn-sm" href="/portal">
+    <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+    <span class="btn-label-hide-sm">Accedi</span>
+  </a>
+{% endblock %}
+
+{% block body %}
+<main class="auth-container">
+  <div class="card">
+    <h2 style="margin:0 0 6px; font-size:19px; display:flex; align-items:center; gap:9px;">
+      <svg class="icon icon-lg" style="color:var(--accent);" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+      Crea il tuo account
+    </h2>
+    <p class="muted" style="margin:0 0 18px; font-size:13px;">
+      Registrati per sincronizzare profilo, inventario e backup tra i tuoi dispositivi con l'app <strong>NamaStefano</strong>.
+    </p>
+
+    {% if error %}
+      <div class="alert alert-error">{{ error }}</div>
+    {% endif %}
+
+    {% if success %}
+      <div class="alert alert-success">
+        {{ success }}
+        <div style="margin-top:12px;">
+          <a href="/portal" class="btn btn-success btn-block">Vai al Portale Utente</a>
+        </div>
+      </div>
+    {% endif %}
+
+    {% if not cfg.server.allow_public_registration %}
+      <div class="alert alert-warn">
+        La registrazione pubblica è disabilitata. Contatta l'amministratore del server per creare il tuo account.
+      </div>
+    {% else %}
+      <form method="post" action="/register" autocomplete="on">
+        <div class="form-row">
+          <div class="form-group">
+            <label for="first_name">Nome</label>
+            <input id="first_name" name="first_name" type="text" autocomplete="given-name" value="{{ form.get('first_name', '') }}" placeholder="Mario" />
+          </div>
+          <div class="form-group">
+            <label for="last_name">Cognome</label>
+            <input id="last_name" name="last_name" type="text" autocomplete="family-name" value="{{ form.get('last_name', '') }}" placeholder="Rossi" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="email">E-mail *</label>
+          <input id="email" name="email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" required value="{{ form.get('email', '') }}" placeholder="mario@esempio.it" />
+        </div>
+        <div class="form-group">
+          <label for="password">Password * (min. {{ cfg.security.min_password_length }} caratteri)</label>
+          <div class="password-wrap">
+            <input id="password" name="password" type="password" autocomplete="new-password" required minlength="{{ cfg.security.min_password_length }}" placeholder="••••••••" />
+            <button type="button" class="password-toggle" data-pw-toggle="password" aria-label="Mostra o nascondi password">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="password_confirm">Conferma Password *</label>
+          <div class="password-wrap">
+            <input id="password_confirm" name="password_confirm" type="password" autocomplete="new-password" required minlength="{{ cfg.security.min_password_length }}" placeholder="••••••••" />
+            <button type="button" class="password-toggle" data-pw-toggle="password_confirm" aria-label="Mostra o nascondi conferma password">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            </button>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block" style="padding:11px; margin-top:4px;">
+          <svg class="icon" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+          Crea Account
+        </button>
+      </form>
+      <p class="muted" style="margin:16px 0 0; text-align:center; font-size:13px;">
+        Hai già un account? <a href="/portal">Accedi al Portale</a>
+      </p>
+    {% endif %}
+  </div>
+</main>
+{% endblock %}

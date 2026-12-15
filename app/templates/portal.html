@@ -1,0 +1,1143 @@
+{% extends "base.html" %}
+{% block title %}Dashboard Utente — Diamond Sync System{% endblock %}
+
+{% block shell %}
+<div id="user-shell" class="admin-shell">
+  <div id="u-sidebar-backdrop" class="sidebar-backdrop" onclick="closeUSidebar()"></div>
+
+  <!-- SIDEBAR LATERALE DASHBOARD UTENTE -->
+  <aside id="user-sidebar" class="sidebar" aria-label="Navigazione Utente">
+    <div class="sidebar-head">
+      <a href="/portal#overview" class="brand" onclick="uNavigate('overview'); return false;">
+        <img src="{{ app_icon_url }}" alt="Diamond Sync" class="brand-logo" />
+        <span class="brand-text">
+          <span>Diamond Sync</span>
+          <span class="brand-sub">Portale v{{ version }}</span>
+        </span>
+      </a>
+    </div>
+
+    <!-- Scheda identita utente nella sidebar -->
+    <div style="padding:12px 14px 4px;">
+      <div class="sidebar-admin-box" style="justify-content:flex-start; gap:10px; padding:10px;">
+        <div id="u-sb-avatar" class="avatar" style="background:{{ profile.avatar_color or '#2563EB' }}; width:38px; height:38px;">
+          {% if profile.avatar_hash %}
+            <img id="u-sb-avatar-img" class="avatar-img" src="/api/v1/profile/avatar?v={{ profile.avatar_hash }}" alt="Avatar" />
+          {% else %}
+            <img id="u-sb-avatar-img" class="avatar-img" src="" alt="" style="display:none;" />
+          {% endif %}
+          <span id="u-sb-avatar-initials" class="avatar-initials">
+            {{ ((profile.first_name[:1] if profile.first_name else '') + (profile.last_name[:1] if profile.last_name else '') or user.email[:1])|upper }}
+          </span>
+        </div>
+        <div style="min-width:0;">
+          <div id="u-sb-name" style="font-weight:700; font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+            {{ (profile.first_name ~ ' ' ~ profile.last_name).strip() or user.email }}
+          </div>
+          <div id="u-sb-email" class="sidebar-admin-email">{{ user.email }}</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-scroll">
+      <div>
+        <div class="sidebar-section-label">Il Tuo Spazio</div>
+        <nav class="sidebar-nav">
+          <button type="button" class="sidebar-link active" data-unav="overview" onclick="uNavigate('overview')">
+            <span class="sidebar-link-main">
+              <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+              <span>Panoramica</span>
+            </span>
+          </button>
+
+          <button type="button" class="sidebar-link" data-unav="stock" onclick="uNavigate('stock')">
+            <span class="sidebar-link-main">
+              <svg class="icon" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+              <span>Inventario Stock</span>
+            </span>
+            <span class="sidebar-pill" id="u-nav-stock-cnt">{{ stock_items|length }}</span>
+          </button>
+
+          <button type="button" class="sidebar-link" data-unav="snapshots" onclick="uNavigate('snapshots')">
+            <span class="sidebar-link-main">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+              <span>Snapshot Storici</span>
+            </span>
+            <span class="sidebar-pill" id="u-nav-snap-cnt">{{ snapshots_total }}</span>
+          </button>
+
+          <button type="button" class="sidebar-link" data-unav="profile" onclick="uNavigate('profile')">
+            <span class="sidebar-link-main">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <span>Profilo &amp; Account</span>
+            </span>
+          </button>
+
+          <button type="button" class="sidebar-link" data-unav="backup" onclick="uNavigate('backup')">
+            <span class="sidebar-link-main">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              <span>Backup .zip</span>
+            </span>
+          </button>
+        </nav>
+      </div>
+
+      {% if user.is_admin and cfg.admin.enabled %}
+      <div>
+        <div class="sidebar-section-label">Amministrazione</div>
+        <div class="sidebar-nav">
+          <a class="sidebar-link" href="/admin">
+            <span class="sidebar-link-main">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span>Dashboard Admin</span>
+            </span>
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          </a>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="theme-picker" data-theme-picker>
+        <button type="button" class="btn btn-ghost btn-sm btn-block" data-theme-toggle style="justify-content:space-between;">
+          <span style="display:inline-flex; align-items:center; gap:8px;">
+            <svg class="icon" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+            <span>Tema interfaccia</span>
+          </span>
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
+        </button>
+        <div class="theme-dropdown drop-up" data-theme-dropdown role="menu">
+          <div class="theme-dropdown-title">Scegli un tema</div>
+          <div data-theme-list></div>
+        </div>
+      </div>
+
+      <form method="post" action="/portal/logout" style="margin:0;">
+        <button type="submit" class="btn btn-danger btn-sm btn-block">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Disconnetti
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- AREA CONTENUTO PRINCIPALE UTENTE -->
+  <div class="admin-main">
+    <header class="page-header">
+      <div class="page-header-left">
+        <button type="button" class="btn btn-ghost btn-sm menu-toggle-btn" onclick="toggleUSidebar()" aria-label="Mostra o nascondi menu laterale" title="Mostra / Nascondi barra laterale">
+          <svg class="icon icon-lg" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div>
+          <h1 class="page-title" id="u-page-title">Panoramica</h1>
+          <div class="page-subtitle" id="u-page-subtitle">Stato del tuo account e riepilogo dell'inventario</div>
+        </div>
+      </div>
+      <div class="page-header-actions">
+        <span class="muted" style="font-size:12px; display:inline-flex; align-items:center; gap:6px;">
+          <span class="live-dot"></span> <span class="btn-label-hide-sm">Live</span>
+        </span>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="refreshPortal(true)">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          <span class="btn-label-hide-sm">Aggiorna</span>
+        </button>
+        <a href="/portal/backup.zip" class="btn btn-primary btn-sm">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span class="btn-label-hide-sm">Backup .zip</span>
+        </a>
+      </div>
+    </header>
+
+    <main class="admin-content">
+      {% if error %}
+        <div class="alert alert-error">{{ error }}</div>
+      {% endif %}
+      {% if message %}
+        <div class="alert alert-success">{{ message }}</div>
+      {% endif %}
+
+      <!-- PAGINA 1: PANORAMICA -->
+      <section id="uview-overview" class="page-view active">
+        <div class="card mb-16" style="display:flex; align-items:center; justify-content:space-between; gap:14px; flex-wrap:wrap;">
+          <div>
+            <h2 style="margin:0 0 4px; font-size:20px;">Ciao, <span id="p-first-name">{{ profile.first_name or user.email }}</span></h2>
+            <div class="muted" style="font-size:13px;">
+              Brand attivo: <strong id="p-brand">{{ profile.active_brand }}</strong> · Tema app: <strong id="p-theme">{{ profile.app_theme }}</strong>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="uNavigate('profile')">
+              <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+              Modifica Profilo
+            </button>
+            <button type="button" class="btn btn-primary btn-sm" onclick="uNavigate('stock')">
+              <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              Cerca nello Stock
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-4 mb-16">
+          <div class="kpi">
+            <span class="kpi-label">
+              <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              Revisione Stock
+            </span>
+            <span class="kpi-value" id="p-revision">#{{ stock.revision }}</span>
+            <span class="kpi-sub">Versione inventario</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">
+              <svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+              Modelli in Stock
+            </span>
+            <span class="kpi-value" id="p-stock-count">{{ stock_items|length }}</span>
+            <span class="kpi-sub"><span id="p-total-pieces">{{ total_pieces }}</span> pezzi totali</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">
+              <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+              Snapshot Storici
+            </span>
+            <span class="kpi-value" id="p-snap-total">{{ snapshots_total }}</span>
+            <span class="kpi-sub">Copie archiviate</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">
+              <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>
+              Chiave AI Gemini
+            </span>
+            <span class="kpi-value" id="p-gemini-state">{{ "Attiva" if profile.sync_gemini_api_key else "Disattiva" }}</span>
+            <span class="kpi-sub" id="p-gemini-sub">{{ "Protetta sul server" if profile.sync_gemini_api_key else "Salvata solo sul telefono" }}</span>
+          </div>
+        </div>
+
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-title">
+              <span>Anteprima Stock</span>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="uNavigate('stock')">Vedi tutti</button>
+            </div>
+            <div id="p-overview-stock"></div>
+          </div>
+          <div class="card">
+            <div class="card-title">
+              <span>Ultimi Snapshot</span>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="uNavigate('snapshots')">Gestisci</button>
+            </div>
+            <div id="p-overview-snaps"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGINA 2: INVENTARIO STOCK (CON RICERCA, FILTRI E GESTIONE) -->
+      <section id="uview-stock" class="page-view">
+        <div class="card">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <input type="search" id="stock-search" placeholder="Cerca per codice, modello, memoria o colore..." style="max-width:340px;" oninput="renderStockPage()" />
+              <select id="stock-qty-filter" style="max-width:175px;" onchange="renderStockPage()">
+                <option value="all">Tutti gli articoli</option>
+                <option value="in_stock">Disponibili (Qtà &gt; 0)</option>
+                <option value="out_of_stock">Esauriti (Qtà = 0)</option>
+              </select>
+              <select id="stock-sort" style="max-width:190px;" onchange="renderStockPage()">
+                <option value="code_asc">Ordina: Codice A–Z</option>
+                <option value="name_asc">Ordina: Modello A–Z</option>
+                <option value="qty_desc">Ordina: Quantità (alta)</option>
+                <option value="qty_asc">Ordina: Quantità (bassa)</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="openStockModal()">
+              <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Aggiungi Articolo
+            </button>
+          </div>
+
+          <div class="muted" id="stock-filter-summary" style="font-size:12.5px; margin-bottom:10px;">
+            Inventario Stock Corrente (<span id="p-stock-title-cnt">{{ stock_items|length }}</span>)
+          </div>
+
+          <div id="p-stock-container"></div>
+        </div>
+      </section>
+
+      <!-- PAGINA 3: SNAPSHOT STORICI -->
+      <section id="uview-snapshots" class="page-view">
+        <div class="card">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <input type="search" id="snap-search" placeholder="Cerca snapshot per etichetta, brand o file..." style="max-width:360px;" oninput="renderSnapshotsPage()" />
+            </div>
+            <span class="muted" style="font-size:12px;">Totale: <strong id="p-snap-title-cnt">{{ snapshots|length }}</strong></span>
+          </div>
+          <div id="p-snap-container"></div>
+        </div>
+      </section>
+
+      <!-- PAGINA 4: PROFILO, ACCOUNT & PASSWORD -->
+      <section id="uview-profile" class="page-view">
+        <div class="grid grid-2">
+          <!-- Dati Account & Preferenze App -->
+          <div class="card">
+            <div class="card-title">
+              <span style="display:flex; align-items:center; gap:8px;">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                Dati Personali &amp; Configurazione App
+              </span>
+            </div>
+            <form id="u-profile-form" onsubmit="saveUserProfile(event)">
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="pf-first-name">Nome</label>
+                  <input id="pf-first-name" type="text" value="{{ profile.first_name }}" placeholder="Mario" />
+                </div>
+                <div class="form-group">
+                  <label for="pf-last-name">Cognome</label>
+                  <input id="pf-last-name" type="text" value="{{ profile.last_name }}" placeholder="Rossi" />
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="pf-email">Indirizzo E-mail *</label>
+                <input id="pf-email" type="email" required value="{{ profile.email }}" placeholder="mario@esempio.it" />
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="pf-active-brand">Marchio predefinito</label>
+                  <input id="pf-active-brand" type="text" value="{{ profile.active_brand }}" placeholder="Google" />
+                </div>
+                <div class="form-group">
+                  <label for="pf-app-theme">Tema dell'app</label>
+                  <select id="pf-app-theme">
+                    {% set theme_labels = [
+                      ('auto', 'Automatico (Sistema)'),
+                      ('dark', 'Scuro'),
+                      ('light', 'Chiaro'),
+                      ('purple', 'Viola'),
+                      ('orange', 'Arancione'),
+                      ('celestial', 'Celeste'),
+                    ] %}
+                    {% for val, lbl in theme_labels %}
+                      <option value="{{ val }}" {{ 'selected' if profile.app_theme == val else '' }}>{{ lbl }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="pf-custom-brands">Altri marchi (separati da virgola)</label>
+                <input id="pf-custom-brands" type="text" value="{{ (profile.custom_brands or [])|join(', ') }}" placeholder="Apple, Nothing, OnePlus" />
+              </div>
+
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="pf-avatar-color">Colore profilo</label>
+                  <div style="display:flex; gap:8px; align-items:center;">
+                    <input id="pf-avatar-color-picker" type="color" value="{{ profile.avatar_color or '#2563EB' }}" style="width:48px; padding:3px; min-height:42px; cursor:pointer;" oninput="document.getElementById('pf-avatar-color').value=this.value" />
+                    <input id="pf-avatar-color" type="text" value="{{ profile.avatar_color or '#2563EB' }}" oninput="if(/^#[0-9a-fA-F]{6}$/.test(this.value)) document.getElementById('pf-avatar-color-picker').value=this.value" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="pf-accent-color">Colore principale app</label>
+                  <div style="display:flex; gap:8px; align-items:center;">
+                    <input id="pf-accent-color-picker" type="color" value="{{ profile.custom_accent_color or '#2563EB' }}" style="width:48px; padding:3px; min-height:42px; cursor:pointer;" oninput="document.getElementById('pf-accent-color').value=this.value" />
+                    <input id="pf-accent-color" type="text" value="{{ profile.custom_accent_color or '#2563EB' }}" oninput="if(/^#[0-9a-fA-F]{6}$/.test(this.value)) document.getElementById('pf-accent-color-picker').value=this.value" />
+                  </div>
+                </div>
+              </div>
+
+              <div style="display:flex; flex-direction:column; gap:8px; margin:12px 0 16px;">
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="pf-auto-update" {{ 'checked' if profile.auto_check_update else '' }} />
+                  Controlla automaticamente gli aggiornamenti dell'app
+                </label>
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="pf-logging" {{ 'checked' if profile.logging_enabled else '' }} />
+                  Salva i log diagnostici sul telefono
+                </label>
+                <label class="checkbox-inline">
+                  <input type="checkbox" id="pf-cheat-pdf" {{ 'checked' if profile.cheat_pdf_enabled else '' }} />
+                  Consenti caricamento documenti PDF
+                </label>
+              </div>
+
+              <div style="padding:12px; border-radius:10px; border:1px solid var(--border); background:var(--surface-subtle); margin-bottom:16px;">
+                <label class="checkbox-inline" style="margin-bottom:8px;">
+                  <input type="checkbox" id="pf-sync-gemini" {{ 'checked' if profile.sync_gemini_api_key else '' }} onchange="toggleGeminiField()" />
+                  <strong>Salva la mia chiave API Gemini nel cloud (cifrata)</strong>
+                </label>
+                <div id="pf-gemini-wrap" style="display:{{ 'block' if profile.sync_gemini_api_key else 'none' }};">
+                  <label for="pf-gemini-key">Chiave API Gemini (lascia vuoto per mantenere quella attuale)</label>
+                  <input id="pf-gemini-key" type="password" autocomplete="off" placeholder="{{ 'Chiave già salvata e protetta' if profile.gemini_api_key else 'Inserisci chiave API...' }}" />
+                </div>
+                <div class="muted" style="font-size:11.5px; margin-top:6px;">
+                  Disattivando questa opzione, la chiave memorizzata verrà rimossa dal server.
+                </div>
+              </div>
+
+              <button type="submit" class="btn btn-primary btn-block">
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+                Salva Modifiche Profilo
+              </button>
+            </form>
+          </div>
+
+          <!-- Studio Immagine Profilo, Cambio Password & Zona Pericolosa -->
+          <div class="grid" style="align-content:start;">
+            <div class="card">
+              <div class="card-title">
+                <span style="display:flex; align-items:center; gap:8px;">
+                  <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                  Immagine Profilo
+                </span>
+              </div>
+
+              <div style="display:flex; align-items:center; gap:16px; margin-bottom:16px; flex-wrap:wrap;">
+                <div id="u-studio-avatar" class="avatar avatar-lg" style="background:{{ profile.avatar_color or '#2563EB' }};">
+                  {% if profile.avatar_hash %}
+                    <img id="u-studio-avatar-img" class="avatar-img" src="/api/v1/profile/avatar?v={{ profile.avatar_hash }}" alt="Avatar profilo" />
+                  {% else %}
+                    <img id="u-studio-avatar-img" class="avatar-img" src="" alt="" style="display:none;" />
+                  {% endif %}
+                  <span id="u-studio-initials" class="avatar-initials">
+                    {{ ((profile.first_name[:1] if profile.first_name else '') + (profile.last_name[:1] if profile.last_name else '') or user.email[:1])|upper }}
+                  </span>
+                </div>
+                <div style="min-width:0; flex:1;">
+                  <div style="font-weight:700; font-size:14px;">Sfondo del tuo profilo</div>
+                  <div class="muted" style="font-size:12px; margin-top:3px;">
+                    Le iniziali vengono aggiornate automaticamente in base a nome e cognome.
+                  </div>
+                  <div class="muted" style="font-size:11.5px; margin-top:3px;">
+                    Colore attuale: <code id="u-av-hex">{{ profile.avatar_color }}</code> · RGB <code id="u-av-rgb">{{ profile.avatar_rgb }}</code>
+                  </div>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label>Stili predefiniti</label>
+                <div class="preset-grid">
+                  {% for pr in avatar_presets %}
+                    <button
+                      type="button"
+                      class="preset-swatch"
+                      title="{{ pr.name }}"
+                      style="background: radial-gradient(circle at 82% 18%, {{ pr.palette[0] }}, transparent 55%), radial-gradient(circle at 18% 85%, {{ pr.palette[2] }}, transparent 58%), {{ pr.palette[1] }};"
+                      onclick="applyAvatarPreset({{ pr.id }}, '{{ pr.name }}')"
+                    ></button>
+                  {% endfor %}
+                </div>
+              </div>
+
+              <div class="form-group" style="margin-top:14px;">
+                <label>Scegli un colore personalizzato (RGB)</label>
+                <div class="rgb-row">
+                  <input id="av-rgb-picker" type="color" value="{{ profile.avatar_color or '#2563EB' }}" style="width:48px; padding:3px; min-height:42px; cursor:pointer;" oninput="syncRgbInputsFromHex(this.value)" />
+                  <input id="av-r" type="number" min="0" max="255" value="{{ profile.avatar_rgb[0] }}" placeholder="R" oninput="syncHexFromRgbInputs()" />
+                  <input id="av-g" type="number" min="0" max="255" value="{{ profile.avatar_rgb[1] }}" placeholder="G" oninput="syncHexFromRgbInputs()" />
+                  <input id="av-b" type="number" min="0" max="255" value="{{ profile.avatar_rgb[2] }}" placeholder="B" oninput="syncHexFromRgbInputs()" />
+                </div>
+                <button type="button" class="btn btn-sm btn-block" style="margin-top:8px;" onclick="applyAvatarRgb()">
+                  Applica colore allo sfondo
+                </button>
+              </div>
+
+              <div class="form-group" style="margin-top:14px; margin-bottom:0;">
+                <label for="av-file-input">Carica una tua foto (PNG, JPG o WebP · max 2 MB)</label>
+                <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                  <input id="av-file-input" type="file" accept="image/png,image/jpeg,image/webp" style="flex:1; min-width:180px;" />
+                  <button type="button" class="btn btn-primary btn-sm" onclick="uploadCustomAvatar()">
+                    <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                    Carica
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-title">
+                <span style="display:flex; align-items:center; gap:8px;">
+                  <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                  Cambia Password
+                </span>
+              </div>
+              <p class="muted" style="margin-top:0; font-size:13px;">
+                Dopo la modifica della password dovrai effettuare di nuovo l'accesso sugli altri dispositivi collegati.
+              </p>
+              <form id="u-password-form" onsubmit="saveUserPassword(event)">
+                <div class="form-group">
+                  <label for="pw-current">Password Attuale *</label>
+                  <div class="password-wrap">
+                    <input id="pw-current" type="password" required autocomplete="current-password" placeholder="••••••••" />
+                    <button type="button" class="password-toggle" data-pw-toggle="pw-current" aria-label="Mostra password">
+                      <svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="pw-new">Nuova Password * (min. {{ cfg.security.min_password_length }} caratteri)</label>
+                  <div class="password-wrap">
+                    <input id="pw-new" type="password" required minlength="{{ cfg.security.min_password_length }}" autocomplete="new-password" placeholder="••••••••" />
+                    <button type="button" class="password-toggle" data-pw-toggle="pw-new" aria-label="Mostra nuova password">
+                      <svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="pw-confirm">Conferma Nuova Password *</label>
+                  <div class="password-wrap">
+                    <input id="pw-confirm" type="password" required minlength="{{ cfg.security.min_password_length }}" autocomplete="new-password" placeholder="••••••••" />
+                    <button type="button" class="password-toggle" data-pw-toggle="pw-confirm" aria-label="Mostra conferma password">
+                      <svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                  </div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-block">
+                  <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                  Aggiorna Password
+                </button>
+              </form>
+            </div>
+
+            {% if not user.is_admin %}
+            <div class="card" style="border-color: rgba(239, 68, 68, 0.45);">
+              <div class="card-title" style="color: #ef4444;">
+                <span style="display:flex; align-items:center; gap:8px;">
+                  <svg class="icon" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                  Zona Pericolosa — Elimina Account
+                </span>
+              </div>
+              <p class="muted" style="margin-top:0; font-size:13px;">
+                Eliminando il tuo account verranno cancellati <strong>definitivamente</strong> profilo, configurazioni, inventario stock e tutti gli snapshot salvati sul server. L'operazione non è reversibile.
+              </p>
+              <button type="button" class="btn btn-danger btn-block" onclick="openDeleteAccountModal()">
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                Elimina il mio account
+              </button>
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGINA 5: BACKUP .ZIP -->
+      <section id="uview-backup" class="page-view">
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-title">Esporta Backup (.zip)</div>
+            <p class="muted" style="margin-top:0; font-size:13px;">
+              Scarica una copia completa delle tue impostazioni e del tuo inventario in formato <code>.zip</code>, pronta per essere ripristinata nell'app o conservata al sicuro.
+            </p>
+            <a href="/portal/backup.zip" class="btn btn-primary btn-block">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Scarica Backup .zip
+            </a>
+          </div>
+
+          <div class="card">
+            <div class="card-title">Ripristina da Backup (.zip)</div>
+            <p class="muted" style="margin-top:0; font-size:13px;">
+              Carica un archivio <code>.zip</code> esportato in precedenza dall'app per ripristinare subito profilo e inventario sul tuo account.
+            </p>
+            <form method="post" action="/portal/backup/import" enctype="multipart/form-data">
+              <div class="form-group">
+                <input type="file" name="file" accept=".zip" required />
+              </div>
+              <button type="submit" class="btn btn-success btn-block">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                Carica e Ripristina .zip
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- MODAL: AGGIUNGI / MODIFICA ARTICOLO STOCK -->
+<div id="stock-modal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="stock-modal-title">Aggiungi Articolo</h3>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="closeUModal('stock-modal')" aria-label="Chiudi">
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form id="stock-form" onsubmit="saveStockItem(event)">
+      <div class="form-group">
+        <label for="sf-codice">Codice Prodotto *</label>
+        <input id="sf-codice" type="text" required placeholder="GGOPIXEL10PRO256" />
+      </div>
+      <div class="form-group">
+        <label for="sf-nome">Nome Telefono</label>
+        <input id="sf-nome" type="text" placeholder="Google Pixel 10 Pro" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="sf-memoria">Memoria</label>
+          <input id="sf-memoria" type="text" placeholder="256GB" />
+        </div>
+        <div class="form-group">
+          <label for="sf-colore">Colore</label>
+          <input id="sf-colore" type="text" placeholder="Obsidian" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="sf-quantita">Quantità *</label>
+        <input id="sf-quantita" type="number" min="0" required value="1" />
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" onclick="closeUModal('stock-modal')">Annulla</button>
+        <button type="submit" class="btn btn-primary">Salva nello Stock</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: ISPEZIONA SNAPSHOT -->
+<div id="snap-modal" class="modal-backdrop">
+  <div class="modal modal-lg">
+    <div class="modal-head">
+      <h3 id="snap-modal-title">Dettaglio Snapshot</h3>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="closeUModal('snap-modal')" aria-label="Chiudi">
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div id="snap-modal-body">Caricamento...</div>
+    <div class="modal-foot">
+      <button type="button" class="btn btn-ghost" onclick="closeUModal('snap-modal')">Chiudi</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CONFERMA ELIMINAZIONE ACCOUNT -->
+<div id="delete-account-modal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 style="color:#ef4444;">Elimina Account Definitivamente</h3>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="closeUModal('delete-account-modal')" aria-label="Chiudi">
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <p class="muted" style="margin-top:0; font-size:13px;">
+      Stai per eliminare definitivamente l'account <strong id="del-acc-email">{{ user.email }}</strong> e tutti i tuoi dati sincronizzati (stock e snapshot). Inserisci la tua password per confermare.
+    </p>
+    <form id="delete-account-form" onsubmit="confirmDeleteAccount(event)">
+      <div class="form-group">
+        <label for="del-acc-password">Password Attuale *</label>
+        <input id="del-acc-password" type="password" required autocomplete="current-password" placeholder="Inserisci la tua password" />
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" onclick="closeUModal('delete-account-modal')">Annulla</button>
+        <button type="submit" class="btn btn-danger">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          Sì, elimina definitivamente
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="u-toast" class="toast"></div>
+
+<script>
+const U_PAGES = {
+  overview:  { title: "Panoramica",        subtitle: "Stato del tuo account e riepilogo dell'inventario" },
+  stock:     { title: "Inventario Stock",  subtitle: "Cerca, filtra e gestisci i dispositivi nel tuo inventario" },
+  snapshots: { title: "Snapshot Storici",  subtitle: "Consulta o rimuovi gli snapshot salvati" },
+  profile:   { title: "Profilo & Account", subtitle: "Gestisci dati personali, immagine profilo, preferenze e sicurezza" },
+  backup:    { title: "Backup .zip",       subtitle: "Esporta o ripristina una copia completa dei tuoi dati" },
+};
+
+const U_SVG_EDIT = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
+const U_SVG_TRASH = '<svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+const U_SVG_EYE = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+
+let uActivePage = "overview";
+let uState = {
+  stock_items: {{ stock_items|tojson }},
+  snapshots: {{ snapshots|tojson }},
+  snapshots_total: {{ snapshots_total }},
+  revision: {{ stock.revision }},
+};
+
+function pEsc(s) {
+  const d = document.createElement("div");
+  d.textContent = s ?? "";
+  return d.innerHTML;
+}
+
+function uToast(msg, isErr = false) {
+  const el = document.getElementById("u-toast");
+  el.textContent = msg;
+  el.className = "toast show" + (isErr ? " err" : "");
+  clearTimeout(window._uToastT);
+  window._uToastT = setTimeout(() => el.classList.remove("show"), 3500);
+}
+
+function toggleUSidebar() {
+  const shell = document.getElementById("user-shell");
+  const sb = document.getElementById("user-sidebar");
+  const bd = document.getElementById("u-sidebar-backdrop");
+  if (window.innerWidth <= 960) {
+    const willOpen = !sb.classList.contains("open");
+    sb.classList.toggle("open", willOpen);
+    bd.classList.toggle("open", willOpen);
+  } else {
+    shell.classList.toggle("sidebar-collapsed");
+  }
+}
+function closeUSidebar() {
+  document.getElementById("user-sidebar").classList.remove("open");
+  document.getElementById("u-sidebar-backdrop").classList.remove("open");
+}
+function closeUModal(id) {
+  document.getElementById(id).classList.remove("open");
+}
+
+function uNavigate(pageId, pushHash = true) {
+  if (!U_PAGES[pageId]) pageId = "overview";
+  uActivePage = pageId;
+  document.querySelectorAll("[data-unav]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.unav === pageId);
+  });
+  document.querySelectorAll(".page-view").forEach(v => {
+    v.classList.toggle("active", v.id === "uview-" + pageId);
+  });
+  document.getElementById("u-page-title").textContent = U_PAGES[pageId].title;
+  document.getElementById("u-page-subtitle").textContent = U_PAGES[pageId].subtitle;
+  document.title = `${U_PAGES[pageId].title} — Diamond Sync Portale`;
+
+  if (pushHash && window.location.hash !== "#" + pageId) {
+    history.pushState(null, "", "#" + pageId);
+  }
+  closeUSidebar();
+  window.scrollTo({ top: 0, behavior: "instant" });
+}
+
+window.addEventListener("hashchange", () => {
+  const h = (window.location.hash || "#overview").replace("#", "");
+  if (U_PAGES[h] && h !== uActivePage) uNavigate(h, false);
+});
+
+function toggleGeminiField() {
+  const checked = document.getElementById("pf-sync-gemini").checked;
+  document.getElementById("pf-gemini-wrap").style.display = checked ? "block" : "none";
+}
+
+function renderOverviewWidgets() {
+  const ovStock = document.getElementById("p-overview-stock");
+  const topStock = uState.stock_items.slice(0, 6);
+  if (topStock.length) {
+    ovStock.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Codice</th><th>Modello</th><th>Qtà</th></tr></thead><tbody>` +
+      topStock.map(i => `<tr><td class="mono">${pEsc(i.codice_prodotto)}</td><td>${pEsc(i.nome_telefono)} <span class="muted">${pEsc(i.memoria)}</span></td><td><strong>${i.quantita}</strong></td></tr>`).join("") +
+      `</tbody></table></div>`;
+  } else {
+    ovStock.innerHTML = '<p class="muted">Nessun articolo in stock.</p>';
+  }
+
+  const ovSnaps = document.getElementById("p-overview-snaps");
+  const topSnaps = uState.snapshots.slice(0, 5);
+  if (topSnaps.length) {
+    ovSnaps.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Etichetta</th><th>Brand</th><th>Pezzi</th></tr></thead><tbody>` +
+      topSnaps.map(s => `<tr><td>${pEsc(s.label || s.uuid.slice(0, 8))}</td><td>${pEsc(s.brand || "-")}</td><td><strong>${s.total_pieces}</strong></td></tr>`).join("") +
+      `</tbody></table></div>`;
+  } else {
+    ovSnaps.innerHTML = '<p class="muted">Nessuno snapshot sul server.</p>';
+  }
+}
+
+function renderStockPage() {
+  const q = (document.getElementById("stock-search").value || "").trim().toLowerCase();
+  const qtyFilter = document.getElementById("stock-qty-filter").value;
+  const sortBy = document.getElementById("stock-sort").value;
+
+  let list = uState.stock_items.filter(i => {
+    if (qtyFilter === "in_stock" && !(i.quantita > 0)) return false;
+    if (qtyFilter === "out_of_stock" && i.quantita !== 0) return false;
+    if (!q) return true;
+    const hay = `${i.codice_prodotto} ${i.nome_telefono} ${i.memoria} ${i.colore}`.toLowerCase();
+    return hay.includes(q);
+  });
+
+  list = [...list].sort((a, b) => {
+    if (sortBy === "name_asc") return (a.nome_telefono || "").localeCompare(b.nome_telefono || "");
+    if (sortBy === "qty_desc") return (b.quantita || 0) - (a.quantita || 0);
+    if (sortBy === "qty_asc") return (a.quantita || 0) - (b.quantita || 0);
+    return (a.codice_prodotto || "").localeCompare(b.codice_prodotto || "");
+  });
+
+  const filteredPieces = list.reduce((acc, i) => acc + (Number(i.quantita) || 0), 0);
+  document.getElementById("stock-filter-summary").innerHTML =
+    `Visualizzati <strong>${list.length}</strong> su <span id="p-stock-title-cnt">${uState.stock_items.length}</span> modelli · <strong>${filteredPieces}</strong> pezzi (Revisione #${uState.revision})`;
+
+  const wrap = document.getElementById("p-stock-container");
+  if (!list.length) {
+    wrap.innerHTML = q
+      ? `<p class="muted">Nessun risultato trovato per "<strong>${pEsc(q)}</strong>".</p>`
+      : '<p class="muted">Nessun articolo presente sul server. Sincronizza dall\'app Android, aggiungi un articolo qui oppure importa un backup <code>.zip</code>.</p>';
+    return;
+  }
+
+  wrap.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Codice</th><th>Modello</th><th>Memoria</th><th>Colore</th><th>Qtà</th><th>Azioni</th></tr></thead><tbody>` +
+    list.map((i, idx) => `
+      <tr>
+        <td class="mono">${pEsc(i.codice_prodotto)}</td>
+        <td>${pEsc(i.nome_telefono)}</td>
+        <td>${pEsc(i.memoria)}</td>
+        <td>${pEsc(i.colore)}</td>
+        <td><strong>${i.quantita}</strong></td>
+        <td>
+          <div class="actions-cell">
+            <button type="button" class="btn btn-sm" onclick='openStockModal(${JSON.stringify(i).replace(/'/g, "&#39;")})' title="Modifica">${U_SVG_EDIT}</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick='deleteStockItem(${JSON.stringify(i).replace(/'/g, "&#39;")})' title="Elimina">${U_SVG_TRASH}</button>
+          </div>
+        </td>
+      </tr>`).join("") +
+    `</tbody></table></div>`;
+}
+
+function renderSnapshotsPage() {
+  const q = (document.getElementById("snap-search").value || "").trim().toLowerCase();
+  const list = uState.snapshots.filter(s => {
+    if (!q) return true;
+    return `${s.label} ${s.brand} ${s.source_file} ${s.uuid}`.toLowerCase().includes(q);
+  });
+  document.getElementById("p-snap-title-cnt").textContent = uState.snapshots_total;
+
+  const wrap = document.getElementById("p-snap-container");
+  if (!list.length) {
+    wrap.innerHTML = q
+      ? `<p class="muted">Nessuno snapshot corrisponde a "<strong>${pEsc(q)}</strong>".</p>`
+      : '<p class="muted">Nessuno snapshot sincronizzato sul server. I nuovi snapshot creati dall\'app Android appariranno qui automaticamente.</p>';
+    return;
+  }
+
+  wrap.innerHTML = `<div class="table-wrap"><table><thead><tr><th>Etichetta</th><th>Brand</th><th>Data</th><th>Articoli</th><th>Pezzi</th><th>Azioni</th></tr></thead><tbody>` +
+    list.map(s => `
+      <tr>
+        <td><strong>${pEsc(s.label || s.uuid.slice(0, 8))}</strong><div class="muted mono" style="font-size:11px;">${pEsc(s.source_file || s.uuid.slice(0, 12))}</div></td>
+        <td>${pEsc(s.brand || "-")}</td>
+        <td class="muted" style="font-size:12px; white-space:nowrap;">${s.created_at ? new Date(s.created_at).toLocaleString("it-IT") : "-"}</td>
+        <td>${s.item_count}</td>
+        <td><strong>${s.total_pieces}</strong></td>
+        <td>
+          <div class="actions-cell">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="inspectSnapshot('${pEsc(s.uuid)}')">${U_SVG_EYE} Apri</button>
+            <button type="button" class="btn btn-danger btn-sm" onclick="deleteSnapshot('${pEsc(s.uuid)}')" title="Elimina">${U_SVG_TRASH}</button>
+          </div>
+        </td>
+      </tr>`).join("") +
+    `</tbody></table></div>`;
+}
+
+function openStockModal(item = null) {
+  document.getElementById("stock-modal-title").textContent = item ? "Modifica Articolo Stock" : "Aggiungi Articolo Stock";
+  document.getElementById("sf-codice").value = item ? item.codice_prodotto : "";
+  document.getElementById("sf-codice").readOnly = !!item;
+  document.getElementById("sf-nome").value = item ? item.nome_telefono : "";
+  document.getElementById("sf-memoria").value = item ? item.memoria : "";
+  document.getElementById("sf-memoria").readOnly = !!item;
+  document.getElementById("sf-colore").value = item ? item.colore : "";
+  document.getElementById("sf-colore").readOnly = !!item;
+  document.getElementById("sf-quantita").value = item ? item.quantita : 1;
+  document.getElementById("stock-modal").classList.add("open");
+}
+
+async function saveStockItem(ev) {
+  ev.preventDefault();
+  const payload = {
+    codice_prodotto: document.getElementById("sf-codice").value,
+    nome_telefono: document.getElementById("sf-nome").value,
+    memoria: document.getElementById("sf-memoria").value,
+    colore: document.getElementById("sf-colore").value,
+    quantita: Number(document.getElementById("sf-quantita").value || 0),
+  };
+  const res = await fetch("/portal/api/stock/upsert", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const d = await res.json();
+  if (!res.ok) { uToast(d?.error?.message || "Errore salvataggio articolo", true); return; }
+  closeUModal("stock-modal");
+  uToast(`Articolo salvato (Revisione #${d.revision})`);
+  await refreshPortal();
+}
+
+async function deleteStockItem(item) {
+  if (!confirm(`Eliminare ${item.codice_prodotto} (${item.memoria} ${item.colore}) dallo stock?`)) return;
+  const res = await fetch("/portal/api/stock/delete", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(item),
+  });
+  const d = await res.json();
+  if (!res.ok) { uToast(d?.error?.message || "Errore eliminazione", true); return; }
+  uToast(`Articolo eliminato (Revisione #${d.revision})`);
+  await refreshPortal();
+}
+
+async function inspectSnapshot(uuid) {
+  document.getElementById("snap-modal-title").textContent = "Dettaglio Snapshot";
+  document.getElementById("snap-modal-body").innerHTML = "Caricamento...";
+  document.getElementById("snap-modal").classList.add("open");
+  const res = await fetch(`/portal/api/snapshots/${encodeURIComponent(uuid)}`, { cache: "no-store" });
+  const d = await res.json();
+  if (!res.ok) {
+    document.getElementById("snap-modal-body").innerHTML = `<div class="alert alert-error">${pEsc(d?.error?.message)}</div>`;
+    return;
+  }
+  document.getElementById("snap-modal-title").textContent = d.label || "Snapshot " + d.uuid.slice(0, 8);
+  let items = [];
+  try { items = JSON.parse(d.items_json || "[]"); } catch (e) {}
+  document.getElementById("snap-modal-body").innerHTML = items.length
+    ? `<div class="table-wrap" style="max-height:380px;"><table><thead><tr><th>Codice</th><th>Modello</th><th>Memoria</th><th>Colore</th><th>Qtà</th></tr></thead><tbody>` +
+      items.map(i => `<tr><td class="mono">${pEsc(i.codice_prodotto)}</td><td>${pEsc(i.nome_telefono)}</td><td>${pEsc(i.memoria)}</td><td>${pEsc(i.colore)}</td><td><strong>${i.quantita}</strong></td></tr>`).join("") +
+      `</tbody></table></div>`
+    : '<p class="muted">Questo snapshot non contiene articoli.</p>';
+}
+
+async function deleteSnapshot(uuid) {
+  if (!confirm("Eliminare definitivamente questo snapshot dal server?")) return;
+  const res = await fetch(`/portal/api/snapshots/${encodeURIComponent(uuid)}`, { method: "DELETE" });
+  if (!res.ok) { uToast("Errore eliminazione snapshot", true); return; }
+  uToast("Snapshot eliminato");
+  await refreshPortal();
+}
+
+async function saveUserProfile(ev) {
+  ev.preventDefault();
+  const customBrands = (document.getElementById("pf-custom-brands").value || "")
+    .split(",").map(s => s.trim()).filter(Boolean);
+  const syncGemini = document.getElementById("pf-sync-gemini").checked;
+  const payload = {
+    first_name: document.getElementById("pf-first-name").value,
+    last_name: document.getElementById("pf-last-name").value,
+    email: document.getElementById("pf-email").value,
+    active_brand: document.getElementById("pf-active-brand").value,
+    app_theme: document.getElementById("pf-app-theme").value,
+    custom_brands: customBrands,
+    avatar_color: document.getElementById("pf-avatar-color").value,
+    custom_accent_color: document.getElementById("pf-accent-color").value,
+    auto_check_update: document.getElementById("pf-auto-update").checked,
+    logging_enabled: document.getElementById("pf-logging").checked,
+    cheat_pdf_enabled: document.getElementById("pf-cheat-pdf").checked,
+    sync_gemini_api_key: syncGemini,
+    gemini_api_key: syncGemini ? document.getElementById("pf-gemini-key").value : "",
+  };
+
+  const res = await fetch("/portal/api/profile", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const d = await res.json();
+  if (!res.ok) { uToast(d?.error?.message || "Errore salvataggio profilo", true); return; }
+
+  document.getElementById("pf-gemini-key").value = "";
+  const p = d.profile;
+  document.getElementById("pf-gemini-key").placeholder = p.has_gemini_key
+    ? "Chiave già cifrata presente sul server"
+    : "AIzaSy...";
+
+  uToast("Profilo e account aggiornati!");
+  await refreshPortal();
+}
+
+async function saveUserPassword(ev) {
+  ev.preventDefault();
+  const res = await fetch("/portal/api/password", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      current_password: document.getElementById("pw-current").value,
+      new_password: document.getElementById("pw-new").value,
+      confirm_password: document.getElementById("pw-confirm").value,
+    }),
+  });
+  const d = await res.json();
+  if (!res.ok) { uToast(d?.error?.message || "Errore cambio password", true); return; }
+  document.getElementById("u-password-form").reset();
+  uToast("Password aggiornata con successo!");
+}
+
+function openDeleteAccountModal() {
+  document.getElementById("del-acc-password").value = "";
+  const curEmail = document.getElementById("u-sb-email")?.textContent || "";
+  if (curEmail) document.getElementById("del-acc-email").textContent = curEmail;
+  document.getElementById("delete-account-modal").classList.add("open");
+}
+
+async function confirmDeleteAccount(ev) {
+  ev.preventDefault();
+  const pw = document.getElementById("del-acc-password").value;
+  const res = await fetch("/portal/api/account/delete", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ password: pw }),
+  });
+  const d = await res.json();
+  if (!res.ok) { uToast(d?.error?.message || "Impossibile eliminare l'account", true); return; }
+  window.location = "/portal?msg=Account+eliminato+definitivamente.";
+}
+
+function updateAvatarVisuals(profile) {
+  const hash = profile.avatar_hash || "";
+  const color = profile.avatar_color || "#2563EB";
+  const rgb = profile.avatar_rgb || [37, 99, 235];
+  const initials = ((profile.first_name?.[0] || "") + (profile.last_name?.[0] || "")).toUpperCase() || (profile.email?.[0] || "U").toUpperCase();
+
+  const sbAv = document.getElementById("u-sb-avatar");
+  const sbImg = document.getElementById("u-sb-avatar-img");
+  const sbInit = document.getElementById("u-sb-avatar-initials");
+  if (sbAv) sbAv.style.background = color;
+  if (sbInit) sbInit.textContent = initials;
+
+  const stAv = document.getElementById("u-studio-avatar");
+  const stImg = document.getElementById("u-studio-avatar-img");
+  const stInit = document.getElementById("u-studio-initials");
+  if (stAv) stAv.style.background = color;
+  if (stInit) stInit.textContent = initials;
+
+  const imgUrl = hash ? `/api/v1/profile/avatar?v=${encodeURIComponent(hash)}` : "";
+  [sbImg, stImg].forEach(img => {
+    if (!img) return;
+    if (hash) {
+      if (img.getAttribute("src") !== imgUrl) img.src = imgUrl;
+      img.style.display = "block";
+    } else {
+      img.style.display = "none";
+      img.removeAttribute("src");
+    }
+  });
+
+  const rgbEl = document.getElementById("u-av-rgb");
+  const hexEl = document.getElementById("u-av-hex");
+  const hashEl = document.getElementById("u-av-hash");
+  if (rgbEl) rgbEl.textContent = `[${rgb.join(", ")}]`;
+  if (hexEl) hexEl.textContent = color;
+  if (hashEl) hashEl.textContent = hash ? hash.slice(0, 16) + "…" : "Nessun PNG salvato";
+}
+
+function syncRgbInputsFromHex(hex) {
+  const clean = (hex || "").replace("#", "");
+  if (clean.length !== 6) return;
+  document.getElementById("av-r").value = parseInt(clean.slice(0, 2), 16);
+  document.getElementById("av-g").value = parseInt(clean.slice(2, 4), 16);
+  document.getElementById("av-b").value = parseInt(clean.slice(4, 6), 16);
+}
+
+function syncHexFromRgbInputs() {
+  const clamp = v => Math.max(0, Math.min(255, parseInt(v || 0, 10) || 0));
+  const toH = v => clamp(v).toString(16).padStart(2, "0");
+  const hex = "#" + toH(document.getElementById("av-r").value) + toH(document.getElementById("av-g").value) + toH(document.getElementById("av-b").value);
+  document.getElementById("av-rgb-picker").value = hex;
+}
+
+async function applyAvatarPreset(presetId, name) {
+  const res = await fetch("/portal/api/avatar/preset", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ preset_id: presetId }),
+  });
+  const d = await res.json();
+  if (!res.ok) { uToast(d?.error?.message || "Errore applicazione stile", true); return; }
+  document.getElementById("pf-avatar-color").value = d.avatar_color;
+  document.getElementById("pf-avatar-color-picker").value = d.avatar_color;
+  syncRgbInputsFromHex(d.avatar_color);
+  document.getElementById("av-rgb-picker").value = d.avatar_color;
+  uToast(`Stile "${name}" generato e sincronizzato!`);
+  await refreshPortal();
+}
+
+async function applyAvatarRgb() {
+  const rgb = [
+    Number(document.getElementById("av-r").value || 0),
+    Number(document.getElementById("av-g").value || 0),
+    Number(document.getElementById("av-b").value || 0),
+  ];
+  const res = await fetch("/portal/api/avatar/rgb", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ rgb }),
+  });
+  const d = await res.json();
+  if (!res.ok) { uToast(d?.error?.message || "Errore generazione RGB", true); return; }
+  document.getElementById("pf-avatar-color").value = d.avatar_color;
+  document.getElementById("pf-avatar-color-picker").value = d.avatar_color;
+  uToast("Sfondo profilo aggiornato!");
+  await refreshPortal();
+}
+
+async function uploadCustomAvatar() {
+  const input = document.getElementById("av-file-input");
+  if (!input.files || !input.files[0]) { uToast("Seleziona prima un'immagine PNG, JPG o WebP", true); return; }
+  const fd = new FormData();
+  fd.append("file", input.files[0]);
+  const res = await fetch("/portal/api/avatar/upload", { method: "POST", body: fd });
+  const d = await res.json();
+  if (!res.ok) { uToast(d?.error?.message || "Errore durante il caricamento dell'immagine", true); return; }
+  input.value = "";
+  uToast("Immagine profilo aggiornata!");
+  await refreshPortal();
+}
+
+async function refreshPortal(showFeedback = false) {
+  try {
+    const res = await fetch("/portal/api/summary", { cache: "no-store" });
+    if (res.status === 401) { window.location = "/portal"; return; }
+    if (!res.ok) return;
+    const d = await res.json();
+
+    uState.stock_items = d.stock_items || [];
+    uState.snapshots = d.snapshots || [];
+    uState.snapshots_total = d.snapshots_total || 0;
+    uState.revision = d.revision || 0;
+
+    const p = d.profile || {};
+    const fullName = `${p.first_name || ""} ${p.last_name || ""}`.trim() || p.email || d.first_name;
+
+    document.getElementById("u-sb-name").textContent = fullName;
+    document.getElementById("u-sb-email").textContent = p.email || "";
+    updateAvatarVisuals(p);
+
+    document.getElementById("u-nav-stock-cnt").textContent = uState.stock_items.length;
+    document.getElementById("u-nav-snap-cnt").textContent = uState.snapshots_total;
+
+    document.getElementById("p-first-name").textContent = d.first_name;
+    document.getElementById("p-brand").textContent = d.active_brand;
+    document.getElementById("p-theme").textContent = d.app_theme;
+    document.getElementById("p-revision").textContent = "#" + uState.revision;
+    document.getElementById("p-stock-count").textContent = uState.stock_items.length;
+    document.getElementById("p-total-pieces").textContent = d.total_pieces;
+    document.getElementById("p-snap-total").textContent = uState.snapshots_total;
+    document.getElementById("p-gemini-state").textContent = d.sync_gemini_api_key ? "Attiva" : "Disattiva";
+    document.getElementById("p-gemini-sub").textContent =
+      d.sync_gemini_api_key ? "Protetta sul server" : "Salvata solo sul telefono";
+
+    renderOverviewWidgets();
+    renderStockPage();
+    renderSnapshotsPage();
+    if (showFeedback) uToast("Dati aggiornati");
+  } catch (e) {}
+}
+
+// Init
+const uInitialHash = (window.location.hash || "#overview").replace("#", "");
+uNavigate(U_PAGES[uInitialHash] ? uInitialHash : "overview", false);
+renderOverviewWidgets();
+renderStockPage();
+renderSnapshotsPage();
+
+setInterval(() => {
+  if (!document.hidden && uActivePage !== "profile" && !document.querySelector(".modal-backdrop.open")) {
+    refreshPortal(false);
+  }
+}, 3000);
+</script>
+{% endblock %}

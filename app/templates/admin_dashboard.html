@@ -1,0 +1,1079 @@
+{% extends "base.html" %}
+{% block title %}Admin Dashboard — Diamond Sync Server{% endblock %}
+
+{% block shell %}
+<div id="admin-shell" class="admin-shell">
+  <!-- Backdrop per drawer mobile -->
+  <div id="sidebar-backdrop" class="sidebar-backdrop" onclick="closeSidebar()"></div>
+
+  <!-- SIDEBAR LATERALE FISSA -->
+  <aside id="admin-sidebar" class="sidebar" aria-label="Navigazione Admin">
+    <div class="sidebar-head">
+      <a href="/admin#overview" class="brand" onclick="navigateTo('overview'); return false;">
+        <img src="{{ app_icon_url }}" alt="Diamond Sync" class="brand-logo" />
+        <span class="brand-text">
+          <span>Diamond Sync</span>
+          <span class="brand-sub">Admin v{{ version }}</span>
+        </span>
+      </a>
+    </div>
+
+    <div class="sidebar-mode-row">
+      {% if cfg.server.is_debug %}
+        <span class="badge badge-debug"><span class="status-dot"></span> DEBUG MODE</span>
+      {% else %}
+        <span class="badge badge-prod"><span class="status-dot"></span> PRODUCTION</span>
+      {% endif %}
+      <span class="muted mono" style="font-size:11px;">{{ "LOG ON" if cfg.logging.enabled else "LOG OFF" }}</span>
+    </div>
+
+    <div class="sidebar-scroll">
+      <div>
+        <div class="sidebar-section-label">Pannello di Controllo</div>
+        <nav class="sidebar-nav">
+          <button type="button" class="sidebar-link active" data-nav="overview" onclick="navigateTo('overview')">
+            <span class="sidebar-link-main">
+              <svg class="icon" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+              <span>Panoramica &amp; Carico</span>
+            </span>
+          </button>
+
+          <button type="button" class="sidebar-link" data-nav="users" onclick="navigateTo('users')">
+            <span class="sidebar-link-main">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              <span>Gestione Utenti</span>
+            </span>
+            <span class="sidebar-pill" id="nav-users-count">-</span>
+          </button>
+
+          <button type="button" class="sidebar-link" data-nav="logs" onclick="navigateTo('logs')">
+            <span class="sidebar-link-main">
+              <svg class="icon" viewBox="0 0 24 24"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+              <span>Log del Server</span>
+            </span>
+          </button>
+
+          <button type="button" class="sidebar-link" data-nav="config" onclick="navigateTo('config')">
+            <span class="sidebar-link-main">
+              <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+              <span>Configurazione</span>
+            </span>
+          </button>
+
+          <button type="button" class="sidebar-link" data-nav="account" onclick="navigateTo('account')">
+            <span class="sidebar-link-main">
+              <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span>Account &amp; Password</span>
+            </span>
+          </button>
+
+          {% if cfg.updates.enabled %}
+          <button type="button" class="sidebar-link" data-nav="updates" onclick="navigateTo('updates')">
+            <span class="sidebar-link-main">
+              <svg class="icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              <span>Aggiornamenti</span>
+            </span>
+            <span class="sidebar-pill" id="nav-update-badge" style="display:none; color:var(--accent);">NEW</span>
+          </button>
+          {% endif %}
+        </nav>
+      </div>
+
+      <div>
+        <div class="sidebar-section-label">Collegamenti Rapidi</div>
+        <div class="sidebar-nav">
+          <a class="sidebar-link" href="/portal" target="_blank">
+            <span class="sidebar-link-main">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+              <span>Portale Utente</span>
+            </span>
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          </a>
+          <a class="sidebar-link" href="/register" target="_blank">
+            <span class="sidebar-link-main">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+              <span>Registrazione</span>
+            </span>
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          </a>
+          {% if cfg.server.is_debug and cfg.server.enable_api_docs_in_debug %}
+          <a class="sidebar-link" href="/docs" target="_blank">
+            <span class="sidebar-link-main">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              <span>API Docs (/docs)</span>
+            </span>
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="theme-picker" data-theme-picker>
+        <button type="button" class="btn btn-ghost btn-sm btn-block" data-theme-toggle style="justify-content:space-between;">
+          <span style="display:inline-flex; align-items:center; gap:8px;">
+            <svg class="icon" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/></svg>
+            <span>Tema interfaccia</span>
+          </span>
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></svg>
+        </button>
+        <div class="theme-dropdown drop-up" data-theme-dropdown role="menu">
+          <div class="theme-dropdown-title">Scegli un tema</div>
+          <div data-theme-list></div>
+        </div>
+      </div>
+
+      <div class="sidebar-admin-box">
+        <span class="sidebar-admin-email" title="{{ admin.email }}">{{ admin.email }}</span>
+        <a class="btn btn-danger btn-sm" href="/admin/logout" title="Esci">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </a>
+      </div>
+    </div>
+  </aside>
+
+  <!-- AREA CONTENUTO PRINCIPALE (OGNI SEZIONE = PAGINA DEDICATA) -->
+  <div class="admin-main">
+    <header class="page-header">
+      <div class="page-header-left">
+        <button type="button" class="btn btn-ghost btn-sm menu-toggle-btn" onclick="toggleSidebar()" aria-label="Mostra o nascondi menu laterale" title="Mostra / Nascondi barra laterale">
+          <svg class="icon icon-lg" viewBox="0 0 24 24"><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div>
+          <h1 class="page-title" id="active-page-title">Panoramica &amp; Carico</h1>
+          <div class="page-subtitle" id="active-page-subtitle">Monitoraggio utenti, spazio occupato e carico server in tempo reale</div>
+        </div>
+      </div>
+      <div class="page-header-actions">
+        <label class="checkbox-inline" style="margin:0; font-size:12px;">
+          <input type="checkbox" id="auto-refresh-toggle" checked /> Live (2.5s)
+        </label>
+        <button type="button" class="btn btn-ghost btn-sm" onclick="refreshAll()" title="Aggiorna ora">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          <span class="btn-label-hide-sm">Aggiorna</span>
+        </button>
+      </div>
+    </header>
+
+    <main class="admin-content">
+      <!-- PAGINA 1: PANORAMICA & CARICO SERVER -->
+      <section id="view-overview" class="page-view active">
+        {% if cfg.server.is_debug %}
+          <div class="alert alert-warn" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <span style="display:flex; align-items:center; gap:8px;">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+              <span><strong>Modalità DEBUG attiva</strong> — Livello log <code>{{ cfg.active_log_level }}</code> e Swagger <code>/docs</code> abilitati.</span>
+            </span>
+            <span class="muted" id="last-refresh-label" style="font-size:12px;">Aggiornamento...</span>
+          </div>
+        {% else %}
+          <div style="margin-bottom:12px; text-align:right;">
+            <span class="muted" id="last-refresh-label" style="font-size:12px;">Aggiornamento...</span>
+          </div>
+        {% endif %}
+
+        <div class="grid grid-4 mb-16">
+          <div class="kpi">
+            <span class="kpi-label">
+              <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+              Utenti Registrati
+            </span>
+            <span class="kpi-value" id="kpi-total-users">-</span>
+            <span class="kpi-sub" id="kpi-users-breakdown">-</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">
+              <svg class="icon icon-sm" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+              Dati Occupati Server
+            </span>
+            <span class="kpi-value" id="kpi-server-bytes">-</span>
+            <span class="kpi-sub" id="kpi-storage-breakdown">-</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">
+              <svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2" ry="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
+              Carico CPU / RAM
+            </span>
+            <span class="kpi-value" id="kpi-cpu-ram">-</span>
+            <span class="kpi-sub" id="kpi-process-mem">-</span>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">
+              <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              Traffico &amp; Latenza
+            </span>
+            <span class="kpi-value" id="kpi-rpm">-</span>
+            <span class="kpi-sub" id="kpi-latency-uptime">-</span>
+          </div>
+        </div>
+
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-title">
+              <span style="display:flex; align-items:center; gap:8px;">
+                <svg class="icon" viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
+                Carico del Server in Tempo Reale
+              </span>
+              <span class="badge badge-admin" id="badge-uptime">Uptime: -</span>
+            </div>
+
+            <div class="meter-row">
+              <div class="meter-head">
+                <span>CPU Sistema (<span id="m-cpu-cores">-</span> core)</span>
+                <strong id="m-cpu-text">0%</strong>
+              </div>
+              <div class="meter-bar"><div id="m-cpu-fill" class="meter-fill" style="width:0%"></div></div>
+            </div>
+
+            <div class="meter-row">
+              <div class="meter-head">
+                <span>RAM Sistema</span>
+                <strong id="m-ram-text">0%</strong>
+              </div>
+              <div class="meter-bar"><div id="m-ram-fill" class="meter-fill" style="width:0%"></div></div>
+            </div>
+
+            <div class="meter-row">
+              <div class="meter-head">
+                <span>Disco Volume Server</span>
+                <strong id="m-disk-text">0%</strong>
+              </div>
+              <div class="meter-bar"><div id="m-disk-fill" class="meter-fill" style="width:0%"></div></div>
+            </div>
+
+            <table class="kv-table mt-16">
+              <tr><td class="kv-key">Processo Python (RAM RSS)</td><td class="kv-val" id="d-proc-rss">-</td></tr>
+              <tr><td class="kv-key">Richieste HTTP attive ora</td><td class="kv-val" id="d-active-req">-</td></tr>
+              <tr><td class="kv-key">Richieste ultimo minuto</td><td class="kv-val" id="d-req-min">-</td></tr>
+              <tr><td class="kv-key">Richieste totali (errori 5xx)</td><td class="kv-val" id="d-total-req">-</td></tr>
+              <tr><td class="kv-key">Latenza media (60s)</td><td class="kv-val" id="d-avg-lat">-</td></tr>
+              <tr><td class="kv-key">Runtime</td><td class="kv-val" id="d-runtime">-</td></tr>
+            </table>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span style="display:flex; align-items:center; gap:8px;">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M22 12H2"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" y1="16" x2="6.01" y2="16"/><line x1="10" y1="16" x2="10.01" y2="16"/></svg>
+                Spazio Occupato &amp; Inventario Globale
+              </span>
+              <span class="badge badge-ok" id="badge-log-state">Log: -</span>
+            </div>
+            <table class="kv-table">
+              <tr><td class="kv-key">Database SQLite (+ WAL/SHM)</td><td class="kv-val" id="s-db-size">-</td></tr>
+              <tr><td class="kv-key">Dati logici utenti (profili + stock + snapshot)</td><td class="kv-val" id="s-logical-size">-</td></tr>
+              <tr><td class="kv-key">Cartella Log Server</td><td class="kv-val" id="s-logs-size">-</td></tr>
+              <tr><td class="kv-key">Cartella Backup</td><td class="kv-val" id="s-backups-size">-</td></tr>
+              <tr><td class="kv-key">Totale occupato dal Server</td><td class="kv-val" id="s-server-total">-</td></tr>
+              <tr><td class="kv-key">Spazio libero su disco</td><td class="kv-val" id="s-disk-free">-</td></tr>
+              <tr><td class="kv-key">Articoli Stock totali (pezzi)</td><td class="kv-val" id="s-stock-total">-</td></tr>
+              <tr><td class="kv-key">Snapshot storici salvati</td><td class="kv-val" id="s-snap-total">-</td></tr>
+              <tr><td class="kv-key">Utenti attivi ultime 24h</td><td class="kv-val" id="s-active-24h">-</td></tr>
+              <tr><td class="kv-key">Token JWT revocati in lista</td><td class="kv-val" id="s-revoked">-</td></tr>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGINA 2: GESTIONE UTENTI (CRUD) -->
+      <section id="view-users" class="page-view">
+        <div class="card">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <input type="search" id="user-search" placeholder="Cerca per e-mail, nome o cognome..." style="max-width:340px;" oninput="loadUsers()" />
+              <select id="user-status-filter" style="max-width:190px;" onchange="renderUsersTable()">
+                <option value="all">Tutti gli stati</option>
+                <option value="active">Solo Attivi</option>
+                <option value="disabled">Solo Disabilitati</option>
+                <option value="admin">Solo Admin</option>
+              </select>
+            </div>
+            <button type="button" class="btn btn-primary" onclick="openCreateUserModal()">
+              <svg class="icon" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Nuovo Utente
+            </button>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Utente</th>
+                  <th>Ruolo</th>
+                  <th>Stato</th>
+                  <th>Stock (Rev)</th>
+                  <th>Snapshot</th>
+                  <th>Dati Occupati</th>
+                  <th>Ultimo Accesso</th>
+                  <th>Azioni</th>
+                </tr>
+              </thead>
+              <tbody id="users-tbody">
+                <tr><td colspan="8" class="muted">Caricamento utenti...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGINA 3: LOG DEL SERVER -->
+      <section id="view-logs" class="page-view">
+        <div class="card">
+          <div class="toolbar">
+            <div class="toolbar-left">
+              <select id="log-level-filter" style="max-width:155px;" onchange="loadLogs()">
+                <option value="ALL">Tutti i livelli</option>
+                <option value="DEBUG">DEBUG</option>
+                <option value="INFO">INFO</option>
+                <option value="WARNING">WARNING</option>
+                <option value="ERROR">ERROR</option>
+              </select>
+              <select id="log-lines-limit" style="max-width:165px;" onchange="loadLogs()">
+                <option value="100">Ultime 100 righe</option>
+                <option value="250" selected>Ultime 250 righe</option>
+                <option value="500">Ultime 500 righe</option>
+                <option value="1000">Ultime 1000 righe</option>
+              </select>
+              <span class="muted mono" id="log-meta-info" style="font-size:12px;">-</span>
+            </div>
+            <a class="btn btn-primary btn-sm" href="/admin/api/logs/download">
+              <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Scarica .log
+            </a>
+          </div>
+          <div id="log-viewer" class="log-box">Caricamento log...</div>
+        </div>
+      </section>
+
+      <!-- PAGINA 4: CONFIGURAZIONE -->
+      <section id="view-config" class="page-view">
+        <div class="card">
+          <div class="card-title">
+            <span>Configurazione Attiva (<code class="mono">config.toml</code>)</span>
+            <span class="muted" style="font-size:12px; font-weight:400;">Modifica config.toml e riavvia per applicare i cambiamenti</span>
+          </div>
+          <div id="config-container" class="grid grid-2">Caricamento configurazione...</div>
+        </div>
+      </section>
+
+      <!-- PAGINA 5: ACCOUNT & PASSWORD ADMIN -->
+      <section id="view-account" class="page-view">
+        <div class="grid grid-2">
+          <div class="card">
+            <div class="card-title">
+              <span style="display:flex; align-items:center; gap:8px;">
+                <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                Aggiorna Password Amministratore
+              </span>
+            </div>
+            <p class="muted" style="margin-top:0; font-size:13px;">
+              La nuova password viene salvata in modo cifrato e sincronizzata con la configurazione del server.
+            </p>
+            <form id="admin-password-form" onsubmit="saveAdminPassword(event)">
+              <div class="form-group">
+                <label for="apw-current">Password Attuale *</label>
+                <div class="password-wrap">
+                  <input id="apw-current" type="password" required autocomplete="current-password" placeholder="••••••••" />
+                  <button type="button" class="password-toggle" data-pw-toggle="apw-current" aria-label="Mostra password">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="apw-new">Nuova Password * (min. {{ cfg.security.min_password_length }} caratteri)</label>
+                <div class="password-wrap">
+                  <input id="apw-new" type="password" required minlength="{{ cfg.security.min_password_length }}" autocomplete="new-password" placeholder="••••••••" />
+                  <button type="button" class="password-toggle" data-pw-toggle="apw-new" aria-label="Mostra nuova password">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="apw-confirm">Conferma Nuova Password *</label>
+                <div class="password-wrap">
+                  <input id="apw-confirm" type="password" required minlength="{{ cfg.security.min_password_length }}" autocomplete="new-password" placeholder="••••••••" />
+                  <button type="button" class="password-toggle" data-pw-toggle="apw-confirm" aria-label="Mostra conferma password">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </button>
+                </div>
+              </div>
+              <button type="submit" class="btn btn-primary btn-block">
+                <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+                Aggiorna Password Admin
+              </button>
+            </form>
+          </div>
+
+          <div class="card" style="align-self:start;">
+            <div class="card-title">
+              <span style="display:flex; align-items:center; gap:8px;">
+                <svg class="icon" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                Dettagli Sessione Admin
+              </span>
+            </div>
+            <table class="kv-table">
+              <tr><td class="kv-key">ID Utente</td><td class="kv-val">#{{ admin.id }}</td></tr>
+              <tr><td class="kv-key">E-mail</td><td class="kv-val">{{ admin.email }}</td></tr>
+              <tr><td class="kv-key">Username rapido</td><td class="kv-val">{{ cfg.admin.username if admin.email == cfg.admin.email else '-' }}</td></tr>
+              <tr><td class="kv-key">Accesso unificato</td><td class="kv-val">/portal</td></tr>
+              <tr><td class="kv-key">Durata sessione</td><td class="kv-val">{{ cfg.admin.session_expire_hours }} ore</td></tr>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PAGINA 6: AGGIORNAMENTI SERVER -->
+      <section id="view-updates" class="page-view">
+        <div class="card">
+          <div class="card-title">
+            <span style="display:flex; align-items:center; gap:8px;">
+              <svg class="icon" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+              Aggiornamenti Diamond Sync Server
+            </span>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="checkUpdates(true)">
+              <svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+              Controlla ora
+            </button>
+          </div>
+          <div id="updates-body" class="muted">Premi "Controlla ora" per verificare l'ultima release su GitHub...</div>
+          <pre id="updates-log" class="log-box mt-16" style="display:none; max-height:260px;"></pre>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+
+<!-- MODAL: CREA / MODIFICA UTENTE -->
+<div id="user-modal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="user-modal-title">Nuovo Utente</h3>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('user-modal')" aria-label="Chiudi">
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form id="user-form" onsubmit="saveUser(event)">
+      <input type="hidden" id="uf-id" />
+      <div class="form-row">
+        <div class="form-group">
+          <label for="uf-first-name">Nome</label>
+          <input id="uf-first-name" type="text" placeholder="Mario" />
+        </div>
+        <div class="form-group">
+          <label for="uf-last-name">Cognome</label>
+          <input id="uf-last-name" type="text" placeholder="Rossi" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="uf-email">E-mail *</label>
+        <input id="uf-email" type="email" required placeholder="mario@esempio.it" />
+      </div>
+      <div class="form-group">
+        <label for="uf-password" id="uf-password-label">Password *</label>
+        <input id="uf-password" type="password" placeholder="Minimo {{ cfg.security.min_password_length }} caratteri" />
+      </div>
+      <div class="form-row" style="margin-top:10px; gap:10px;">
+        <label class="checkbox-inline">
+          <input type="checkbox" id="uf-is-admin" /> Ruolo Amministratore
+        </label>
+        <label class="checkbox-inline">
+          <input type="checkbox" id="uf-disabled" /> Account Disabilitato
+        </label>
+      </div>
+      <div id="uf-revoke-wrap" style="margin-top:10px; display:none;">
+        <label class="checkbox-inline">
+          <input type="checkbox" id="uf-revoke-sessions" /> Revoca tutte le sessioni JWT attive dell'utente
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn btn-ghost" onclick="closeModal('user-modal')">Annulla</button>
+        <button type="submit" class="btn btn-primary">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+          Salva Utente
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: ISPEZIONA UTENTE -->
+<div id="inspect-modal" class="modal-backdrop">
+  <div class="modal modal-lg">
+    <div class="modal-head">
+      <h3 id="inspect-title">Dettagli Utente</h3>
+      <button type="button" class="btn btn-ghost btn-sm" onclick="closeModal('inspect-modal')" aria-label="Chiudi">
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div id="inspect-body">Caricamento...</div>
+    <div class="modal-foot">
+      <a id="inspect-zip-btn" class="btn btn-primary" href="#">
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Scarica Backup .zip
+      </a>
+      <button type="button" class="btn btn-ghost" onclick="closeModal('inspect-modal')">Chiudi</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const CURRENT_ADMIN_ID = {{ admin.id }};
+const PAGES = {
+  overview: {
+    title: "Panoramica & Carico",
+    subtitle: "Monitoraggio utenti, spazio occupato e carico server in tempo reale",
+  },
+  users: {
+    title: "Gestione Utenti",
+    subtitle: "Crea, modifica, ispeziona, disabilita o elimina gli account sincronizzati",
+  },
+  logs: {
+    title: "Log del Server",
+    subtitle: "Visualizzazione in tempo reale di logs/server.log con filtro per livello",
+  },
+  config: {
+    title: "Configurazione Server",
+    subtitle: "Impostazioni attive caricate da config.toml (segreti oscurati)",
+  },
+  account: {
+    title: "Account & Password",
+    subtitle: "Gestisci le credenziali e la sicurezza del tuo account amministratore",
+  },
+  updates: {
+    title: "Aggiornamenti Server",
+    subtitle: "Verifica nuove release su GitHub e aggiorna in sicurezza",
+  },
+};
+
+const SVG_KEY = '<svg class="icon icon-sm" style="color:var(--accent);" viewBox="0 0 24 24" aria-label="Gemini API Key cifrata"><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg>';
+const SVG_EYE = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>';
+const SVG_EDIT = '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
+const SVG_TRASH = '<svg class="icon icon-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+
+let cachedUsers = [];
+let activePage = "overview";
+let refreshTimer = null;
+
+// --- Sidebar Toggle (Desktop collassa/espande, Mobile drawer apri/chiudi) ---
+function toggleSidebar() {
+  const shell = document.getElementById("admin-shell");
+  const sb = document.getElementById("admin-sidebar");
+  const bd = document.getElementById("sidebar-backdrop");
+  if (window.innerWidth <= 960) {
+    const willOpen = !sb.classList.contains("open");
+    sb.classList.toggle("open", willOpen);
+    bd.classList.toggle("open", willOpen);
+  } else {
+    shell.classList.toggle("sidebar-collapsed");
+  }
+}
+function closeSidebar() {
+  document.getElementById("admin-sidebar").classList.remove("open");
+  document.getElementById("sidebar-backdrop").classList.remove("open");
+}
+
+// --- Page Navigation (sidebar -> dedicated view + URL hash) ---
+function navigateTo(pageId, pushHash = true) {
+  if (!PAGES[pageId]) pageId = "overview";
+  activePage = pageId;
+
+  document.querySelectorAll("[data-nav]").forEach(btn => {
+    btn.classList.toggle("active", btn.dataset.nav === pageId);
+  });
+  document.querySelectorAll(".page-view").forEach(view => {
+    view.classList.toggle("active", view.id === "view-" + pageId);
+  });
+
+  document.getElementById("active-page-title").textContent = PAGES[pageId].title;
+  document.getElementById("active-page-subtitle").textContent = PAGES[pageId].subtitle;
+  document.title = `${PAGES[pageId].title} — Diamond Sync Admin`;
+
+  if (pushHash && window.location.hash !== "#" + pageId) {
+    history.pushState(null, "", "#" + pageId);
+  }
+  closeSidebar();
+  window.scrollTo({ top: 0, behavior: "instant" });
+
+  if (pageId === "overview") loadMetrics();
+  if (pageId === "users") loadUsers();
+  if (pageId === "logs") loadLogs();
+  if (pageId === "config") loadConfig();
+  if (pageId === "updates") checkUpdates(false);
+}
+
+window.addEventListener("hashchange", () => {
+  const hash = (window.location.hash || "#overview").replace("#", "");
+  if (PAGES[hash] && hash !== activePage) {
+    navigateTo(hash, false);
+  }
+});
+
+function showToast(msg, isErr = false) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = "toast show" + (isErr ? " err" : "");
+  clearTimeout(window._toastT);
+  window._toastT = setTimeout(() => el.classList.remove("show"), 3500);
+}
+
+function fmtDate(ms) {
+  if (!ms) return "Mai";
+  return new Date(ms).toLocaleString("it-IT");
+}
+
+function fmtUptime(sec) {
+  const d = Math.floor(sec / 86400);
+  const h = Math.floor((sec % 86400) / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  if (d > 0) return `${d}g ${h}h ${m}m`;
+  if (h > 0) return `${h}h ${m}m ${s}s`;
+  return `${m}m ${s}s`;
+}
+
+function setMeter(fillId, pct) {
+  const el = document.getElementById(fillId);
+  const clamped = Math.max(0, Math.min(100, pct));
+  el.style.width = clamped + "%";
+  el.className = "meter-fill " + (clamped >= 85 ? "danger" : clamped >= 65 ? "warn" : "ok");
+}
+
+function esc(str) {
+  const d = document.createElement("div");
+  d.textContent = str ?? "";
+  return d.innerHTML;
+}
+
+function isModalOpen() {
+  return document.querySelector(".modal-backdrop.open") !== null;
+}
+
+// --- Metriche Live ---
+async function loadMetrics() {
+  const res = await fetch("/admin/api/metrics", { cache: "no-store" });
+  if (res.status === 401) { window.location = "/portal"; return; }
+  const data = await res.json();
+  const u = data.users;
+  const st = data.storage;
+  const ld = data.load;
+  const srv = data.server;
+
+  document.getElementById("nav-users-count").textContent = u.total_users;
+  document.getElementById("kpi-total-users").textContent = u.total_users;
+  document.getElementById("kpi-users-breakdown").textContent =
+    `${u.active_users} attivi · ${u.disabled_users} disabilitati · ${u.admin_users} admin`;
+
+  document.getElementById("kpi-server-bytes").textContent = st.server_total_human;
+  document.getElementById("kpi-storage-breakdown").textContent =
+    `DB: ${st.db_human} · Log: ${st.logs_human} · Dati utenti: ${st.logical_data_human}`;
+
+  document.getElementById("kpi-cpu-ram").textContent = `${ld.cpu_percent}% / ${ld.ram_percent}%`;
+  document.getElementById("kpi-process-mem").textContent =
+    `Processo Python: ${ld.process_rss_human} (CPU ${ld.process_cpu_percent}%)`;
+
+  document.getElementById("kpi-rpm").textContent = `${ld.requests_per_min} req/min`;
+  document.getElementById("kpi-latency-uptime").textContent =
+    `Latenza media: ${ld.avg_latency_ms} ms · Attive ora: ${ld.active_requests}`;
+
+  document.getElementById("badge-uptime").textContent = `Uptime: ${fmtUptime(srv.uptime_seconds)}`;
+  document.getElementById("badge-log-state").textContent =
+    srv.logging_enabled ? `Log: ${srv.log_level}` : "Log: DISATTIVI";
+
+  document.getElementById("m-cpu-cores").textContent = ld.cpu_cores;
+  document.getElementById("m-cpu-text").textContent = `${ld.cpu_percent}%`;
+  setMeter("m-cpu-fill", ld.cpu_percent);
+
+  document.getElementById("m-ram-text").textContent = `${ld.ram_percent}% (${ld.ram_used_human} / ${ld.ram_total_human})`;
+  setMeter("m-ram-fill", ld.ram_percent);
+
+  document.getElementById("m-disk-text").textContent = `${st.disk_percent}% (${st.disk_used_human} / ${st.disk_total_human})`;
+  setMeter("m-disk-fill", st.disk_percent);
+
+  document.getElementById("d-proc-rss").textContent = ld.process_rss_human;
+  document.getElementById("d-active-req").textContent = ld.active_requests;
+  document.getElementById("d-req-min").textContent = ld.requests_per_min;
+  document.getElementById("d-total-req").textContent = `${ld.total_requests} (${ld.error_requests} errori)`;
+  document.getElementById("d-avg-lat").textContent = `${ld.avg_latency_ms} ms`;
+  document.getElementById("d-runtime").textContent = `Python ${srv.python_version} (${srv.platform})`;
+
+  document.getElementById("s-db-size").textContent = st.db_human;
+  document.getElementById("s-logical-size").textContent = st.logical_data_human;
+  document.getElementById("s-logs-size").textContent = st.logs_human;
+  document.getElementById("s-backups-size").textContent = st.backups_human;
+  document.getElementById("s-server-total").textContent = st.server_total_human;
+  document.getElementById("s-disk-free").textContent = `${st.disk_free_human} liberi su ${st.disk_total_human}`;
+  document.getElementById("s-stock-total").textContent = `${u.total_stock_items} modelli (${u.total_stock_pieces} pezzi)`;
+  document.getElementById("s-snap-total").textContent = u.total_snapshots;
+  document.getElementById("s-active-24h").textContent = u.active_last_24h;
+  document.getElementById("s-revoked").textContent = u.revoked_tokens;
+
+  const lbl = document.getElementById("last-refresh-label");
+  if (lbl) lbl.textContent = "Aggiornato alle " + new Date().toLocaleTimeString("it-IT");
+}
+
+// --- CRUD Utenti ---
+async function loadUsers() {
+  const q = encodeURIComponent(document.getElementById("user-search").value || "");
+  const res = await fetch(`/admin/api/users?search=${q}`, { cache: "no-store" });
+  if (res.status === 401) { window.location = "/portal"; return; }
+  const data = await res.json();
+  cachedUsers = data.users || [];
+  if (!q) document.getElementById("nav-users-count").textContent = cachedUsers.length;
+  renderUsersTable();
+}
+
+function renderUsersTable() {
+  const filter = document.getElementById("user-status-filter").value;
+  const tbody = document.getElementById("users-tbody");
+  const list = cachedUsers.filter(u => {
+    if (filter === "active") return !u.disabled;
+    if (filter === "disabled") return u.disabled;
+    if (filter === "admin") return u.is_admin;
+    return true;
+  });
+
+  if (!list.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="muted">Nessun utente trovato.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = list.map(u => {
+    const initials = ((u.first_name?.[0] || "") + (u.last_name?.[0] || "")).toUpperCase() || u.email[0].toUpperCase();
+    const fullName = `${u.first_name || ""} ${u.last_name || ""}`.trim() || "(Nessun nome)";
+    const canDelete = u.id !== CURRENT_ADMIN_ID;
+    const avatarImgHtml = u.avatar_hash
+      ? `<img class="avatar-img" src="/admin/api/users/${u.id}/avatar?v=${encodeURIComponent(u.avatar_hash)}" alt="" />`
+      : "";
+    return `
+      <tr>
+        <td>
+          <div class="user-cell">
+            <div class="avatar" style="background:${esc(u.avatar_color || '#2563EB')}">${avatarImgHtml}<span class="avatar-initials">${esc(initials)}</span></div>
+            <div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <strong>${esc(fullName)}</strong>
+                ${u.has_gemini_key ? `<span title="Gemini API Key cifrata sincronizzata">${SVG_KEY}</span>` : ''}
+              </div>
+              <div class="muted mono" style="font-size:12px;">${esc(u.email)}</div>
+            </div>
+          </div>
+        </td>
+        <td>${u.is_admin ? '<span class="badge badge-admin">Admin</span>' : '<span class="badge badge-user">Utente</span>'}</td>
+        <td>${u.disabled ? '<span class="badge badge-off">Disabilitato</span>' : '<span class="badge badge-ok">Attivo</span>'}</td>
+        <td style="white-space:nowrap;"><strong>${u.stock_count}</strong> <span class="muted">(${u.stock_pieces} pz · rev #${u.stock_revision})</span></td>
+        <td>${u.snapshot_count}</td>
+        <td class="mono" style="white-space:nowrap;">${esc(u.total_human)}</td>
+        <td style="font-size:12px; white-space:nowrap;" class="muted">${fmtDate(u.last_login_at)}</td>
+        <td>
+          <div class="actions-cell">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="inspectUser(${u.id})">${SVG_EYE} Ispeziona</button>
+            <button type="button" class="btn btn-sm" onclick="openEditUserModal(${u.id})">${SVG_EDIT} Modifica</button>
+            ${canDelete ? `<button type="button" class="btn btn-sm ${u.disabled ? 'btn-success' : 'btn-danger'}" onclick="toggleDisabled(${u.id}, ${!u.disabled})">${u.disabled ? 'Riattiva' : 'Disabilita'}</button>` : ''}
+            ${canDelete ? `<button type="button" class="btn btn-danger btn-sm" onclick="deleteUser(${u.id}, '${esc(u.email)}')" title="Elimina">${SVG_TRASH}</button>` : ''}
+          </div>
+        </td>
+      </tr>`;
+  }).join("");
+}
+
+function openCreateUserModal() {
+  document.getElementById("user-modal-title").textContent = "Crea Nuovo Utente";
+  document.getElementById("uf-id").value = "";
+  document.getElementById("uf-first-name").value = "";
+  document.getElementById("uf-last-name").value = "";
+  document.getElementById("uf-email").value = "";
+  document.getElementById("uf-password").value = "";
+  document.getElementById("uf-password").required = true;
+  document.getElementById("uf-password-label").textContent = "Password *";
+  document.getElementById("uf-is-admin").checked = false;
+  document.getElementById("uf-disabled").checked = false;
+  document.getElementById("uf-revoke-wrap").style.display = "none";
+  document.getElementById("user-modal").classList.add("open");
+}
+
+function openEditUserModal(userId) {
+  const u = cachedUsers.find(x => x.id === userId);
+  if (!u) return;
+  document.getElementById("user-modal-title").textContent = `Modifica Utente #${u.id}`;
+  document.getElementById("uf-id").value = u.id;
+  document.getElementById("uf-first-name").value = u.first_name || "";
+  document.getElementById("uf-last-name").value = u.last_name || "";
+  document.getElementById("uf-email").value = u.email || "";
+  document.getElementById("uf-password").value = "";
+  document.getElementById("uf-password").required = false;
+  document.getElementById("uf-password-label").textContent = "Nuova Password (lascia vuoto per non cambiare)";
+  document.getElementById("uf-is-admin").checked = !!u.is_admin;
+  document.getElementById("uf-disabled").checked = !!u.disabled;
+  document.getElementById("uf-revoke-sessions").checked = false;
+  document.getElementById("uf-revoke-wrap").style.display = "block";
+  document.getElementById("user-modal").classList.add("open");
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove("open");
+}
+
+async function saveUser(ev) {
+  ev.preventDefault();
+  const id = document.getElementById("uf-id").value;
+  const payload = {
+    first_name: document.getElementById("uf-first-name").value,
+    last_name: document.getElementById("uf-last-name").value,
+    email: document.getElementById("uf-email").value,
+    password: document.getElementById("uf-password").value,
+    is_admin: document.getElementById("uf-is-admin").checked,
+    disabled: document.getElementById("uf-disabled").checked,
+    revoke_sessions: document.getElementById("uf-revoke-sessions").checked,
+  };
+
+  const url = id ? `/admin/api/users/${id}` : "/admin/api/users";
+  const method = id ? "PUT" : "POST";
+  const res = await fetch(url, {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    showToast(data?.error?.message || "Errore durante il salvataggio", true);
+    return;
+  }
+  closeModal("user-modal");
+  showToast(id ? "Utente aggiornato con successo" : "Utente creato con successo");
+  await Promise.all([loadUsers(), loadMetrics()]);
+}
+
+async function toggleDisabled(userId, disabled) {
+  const res = await fetch(`/admin/api/users/${userId}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ disabled }),
+  });
+  const data = await res.json();
+  if (!res.ok) {
+    showToast(data?.error?.message || "Operazione fallita", true);
+    return;
+  }
+  showToast(disabled ? "Account disabilitato (sessioni revocate)" : "Account riattivato");
+  await Promise.all([loadUsers(), loadMetrics()]);
+}
+
+async function deleteUser(userId, email) {
+  if (!confirm(`Vuoi eliminare definitivamente l'utente ${email} e tutti i suoi dati (stock e snapshot)?`)) return;
+  const res = await fetch(`/admin/api/users/${userId}`, { method: "DELETE" });
+  const data = await res.json();
+  if (!res.ok) {
+    showToast(data?.error?.message || "Errore eliminazione", true);
+    return;
+  }
+  showToast(`Utente ${email} eliminato`);
+  await Promise.all([loadUsers(), loadMetrics()]);
+}
+
+async function inspectUser(userId) {
+  document.getElementById("inspect-title").textContent = `Dettagli Utente #${userId}`;
+  document.getElementById("inspect-body").innerHTML = "Caricamento...";
+  document.getElementById("inspect-zip-btn").href = `/admin/api/users/${userId}/backup.zip`;
+  document.getElementById("inspect-modal").classList.add("open");
+
+  const res = await fetch(`/admin/api/users/${userId}`, { cache: "no-store" });
+  const d = await res.json();
+  if (!res.ok) {
+    document.getElementById("inspect-body").innerHTML = `<div class="alert alert-error">${esc(d?.error?.message)}</div>`;
+    return;
+  }
+
+  const p = d.profile;
+  window._inspectStockItems = d.stock.items || [];
+
+  document.getElementById("inspect-body").innerHTML = `
+    <table class="kv-table mb-16">
+      <tr><td class="kv-key">E-mail</td><td class="kv-val">${esc(p.email)}</td></tr>
+      <tr><td class="kv-key">Nome / Cognome</td><td class="kv-val">${esc(p.first_name)} ${esc(p.last_name)}</td></tr>
+      <tr><td class="kv-key">Brand Attivo / Custom</td><td class="kv-val">${esc(p.active_brand)} [${esc((p.custom_brands||[]).join(", "))}]</td></tr>
+      <tr><td class="kv-key">Tema &amp; Accent</td><td class="kv-val">${esc(p.app_theme)} (${esc(p.custom_accent_color)})</td></tr>
+      <tr><td class="kv-key">Sync Gemini API Key</td><td class="kv-val">${p.sync_gemini_api_key ? "SÌ " + esc(p.gemini_api_key) : "NO"}</td></tr>
+      <tr><td class="kv-key">Registrato il / Ultimo login</td><td class="kv-val">${fmtDate(d.created_at)} / ${fmtDate(d.last_login_at)}</td></tr>
+    </table>
+    <div class="toolbar" style="margin:12px 0 8px;">
+      <h4 style="margin:0;">Inventario Stock (Revisione #${d.stock.revision} — ${window._inspectStockItems.length} articoli)</h4>
+      ${window._inspectStockItems.length ? '<input type="search" id="inspect-stock-search" placeholder="Cerca nello stock..." style="max-width:240px;" oninput="renderInspectStock()" />' : ''}
+    </div>
+    <div id="inspect-stock-wrap"></div>
+    <h4 style="margin:14px 0 6px;">Snapshot Storici (${d.snapshots_total})</h4>
+    ${d.snapshots.length ? d.snapshots.map(s => `<div class="muted" style="font-size:12px; padding:3px 0;">• <strong>${esc(s.label || s.uuid)}</strong> (${esc(s.brand || '-')}) — ${s.item_count} modelli, ${s.total_pieces} pz — ${fmtDate(s.created_at)}</div>`).join("") : '<p class="muted">Nessuno snapshot salvato sul server.</p>'}
+  `;
+  renderInspectStock();
+}
+
+function renderInspectStock() {
+  const wrap = document.getElementById("inspect-stock-wrap");
+  if (!wrap) return;
+  const items = window._inspectStockItems || [];
+  if (!items.length) { wrap.innerHTML = '<p class="muted">Nessuno stock caricato.</p>'; return; }
+  const q = (document.getElementById("inspect-stock-search")?.value || "").trim().toLowerCase();
+  const filtered = q
+    ? items.filter(i => `${i.codice_prodotto} ${i.nome_telefono} ${i.memoria} ${i.colore}`.toLowerCase().includes(q))
+    : items;
+  if (!filtered.length) { wrap.innerHTML = `<p class="muted">Nessun articolo trovato per "${esc(q)}".</p>`; return; }
+  wrap.innerHTML = `<div class="table-wrap" style="max-height:240px;"><table><thead><tr><th>Codice</th><th>Modello</th><th>Memoria</th><th>Colore</th><th>Qtà</th></tr></thead><tbody>` +
+    filtered.slice(0, 100).map(i => `<tr><td class="mono">${esc(i.codice_prodotto)}</td><td>${esc(i.nome_telefono)}</td><td>${esc(i.memoria)}</td><td>${esc(i.colore)}</td><td><strong>${i.quantita}</strong></td></tr>`).join("") +
+    `</tbody></table></div>`;
+}
+
+// --- Log Viewer ---
+async function loadLogs() {
+  const level = document.getElementById("log-level-filter").value;
+  const lines = document.getElementById("log-lines-limit").value;
+  const res = await fetch(`/admin/api/logs?lines=${lines}&level=${level}`, { cache: "no-store" });
+  if (res.status === 401) { window.location = "/portal"; return; }
+  const data = await res.json();
+  document.getElementById("log-meta-info").textContent =
+    `Stato: ${data.enabled ? 'ATTIVO' : 'DISATTIVO'} | Livello: ${data.active_level} | File: ${data.size_human}`;
+
+  const box = document.getElementById("log-viewer");
+  const nearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 80;
+  if (!data.lines.length) {
+    box.innerHTML = '<div class="muted">Nessuna riga di log disponibile (verifica logging.enabled e logging.log_to_file in config.toml).</div>';
+    return;
+  }
+  box.innerHTML = data.lines.map(line => {
+    let cls = "log-INFO";
+    if (line.includes("| DEBUG")) cls = "log-DEBUG";
+    else if (line.includes("| WARNING")) cls = "log-WARNING";
+    else if (line.includes("| ERROR") || line.includes("| CRITICAL")) cls = "log-ERROR";
+    return `<div class="log-line ${cls}">${esc(line)}</div>`;
+  }).join("");
+  if (nearBottom) box.scrollTop = box.scrollHeight;
+}
+
+// --- Config Viewer ---
+async function loadConfig() {
+  const res = await fetch("/admin/api/config", { cache: "no-store" });
+  if (res.status === 401) { window.location = "/portal"; return; }
+  const cfg = await res.json();
+  const sections = ["server", "logging", "admin", "security", "database", "defaults", "updates"];
+  document.getElementById("config-container").innerHTML = sections.map(sec => {
+    const rows = Object.entries(cfg[sec] || {}).map(([k, v]) => `
+      <tr><td class="kv-key">${esc(k)}</td><td class="kv-val">${esc(typeof v === 'object' ? JSON.stringify(v) : String(v))}</td></tr>
+    `).join("");
+    return `<div class="card" style="padding:14px;"><h4 style="margin:0 0 10px; color:var(--accent);">[${sec}]</h4><table class="kv-table">${rows}</table></div>`;
+  }).join("");
+}
+
+async function checkUpdates(showFeedback = false) {
+  const box = document.getElementById("updates-body");
+  if (!box) return;
+  box.innerHTML = "Controllo ultima release su GitHub...";
+  const res = await fetch("/admin/api/updates/check", { cache: "no-store" });
+  if (res.status === 401) { window.location = "/portal"; return; }
+  const d = await res.json();
+  if (!res.ok || !d.ok) {
+    box.innerHTML = `<div class="alert alert-error">${esc(d.message || d?.error?.message || "Errore controllo aggiornamenti")}</div>`;
+    return;
+  }
+
+  const badge = document.getElementById("nav-update-badge");
+  if (badge) badge.style.display = d.update_available ? "inline-block" : "none";
+
+  const assetsHtml = (d.assets || []).length
+    ? `<div style="margin-top:12px;"><strong>Pacchetti Release:</strong><div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:6px;">` +
+      d.assets.map(a => `<a class="btn btn-ghost btn-sm" href="${esc(a.download_url)}" target="_blank">${esc(a.name)}</a>`).join("") +
+      `</div></div>`
+    : "";
+
+  const curBuild = d.current_build ? ` (Build ${d.current_build})` : "";
+  const latBuild = d.latest_build ? ` (Build ${d.latest_build})` : "";
+
+  const statusHtml = d.update_available
+    ? `<div class="alert alert-success"><strong>Nuova versione disponibile: v${esc(d.latest_version)}${esc(latBuild)}</strong> — attuale: v${esc(d.current_version)}${esc(curBuild)}</div>`
+    : `<div class="alert alert-warn">Il server è aggiornato alla versione <strong>v${esc(d.current_version)}${esc(curBuild)}</strong>. ${esc(d.message || "")}</div>`;
+
+  const applyBtn = d.can_self_update
+    ? `<button type="button" class="btn btn-primary" onclick="applyServerUpdate()">Aggiorna ora (Backup DB + Git Pull)</button>`
+    : `<a class="btn btn-primary" href="${esc(d.release_url || d.repo_url)}" target="_blank">Apri Release su GitHub</a>`;
+
+  box.innerHTML = `
+    ${statusHtml}
+    <table class="kv-table mb-16">
+      <tr><td class="kv-key">Versione installata</td><td class="kv-val">v${esc(d.current_version)}${esc(curBuild)} · ${esc(d.install_mode)}</td></tr>
+      <tr><td class="kv-key">Ultima versione disponibile</td><td class="kv-val">v${esc(d.latest_version)}${esc(latBuild)} ${d.release_url ? `· <a href="${esc(d.release_url)}" target="_blank">Apri su GitHub</a>` : ""}</td></tr>
+      <tr><td class="kv-key">Fonte controllo</td><td class="kv-val">${esc(d.source || "version.json")}</td></tr>
+      <tr><td class="kv-key">Repository</td><td class="kv-val"><a href="${esc(d.repo_url)}" target="_blank">${esc(d.repo_url)}</a></td></tr>
+    </table>
+    ${d.release_notes ? `<div class="card" style="padding:12px; margin-bottom:14px;"><div class="muted" style="font-size:11px; margin-bottom:4px;">NOTE DI RILASCIO</div><pre style="margin:0; white-space:pre-wrap; font-family:inherit; font-size:12.5px;">${esc(d.release_notes)}</pre></div>` : ""}
+    ${assetsHtml}
+    <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+      ${applyBtn}
+    </div>
+  `;
+  if (showFeedback) showToast("Controllo aggiornamenti completato");
+}
+
+async function applyServerUpdate() {
+  if (!confirm("Verrà creato un backup automatico del database e verrà eseguito l'aggiornamento da GitHub. Continuare?")) return;
+  const logEl = document.getElementById("updates-log");
+  logEl.style.display = "block";
+  logEl.textContent = "Aggiornamento in corso...";
+  const res = await fetch("/admin/api/updates/apply", { method: "POST" });
+  const d = await res.json();
+  logEl.textContent = d.log || d.message || "";
+  if (!res.ok || !d.ok) {
+    showToast(d.message || "Aggiornamento fallito", true);
+    return;
+  }
+  showToast("Aggiornamento completato! Riavvia il server.");
+}
+
+async function saveAdminPassword(ev) {
+  ev.preventDefault();
+  const res = await fetch("/admin/api/password", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      current_password: document.getElementById("apw-current").value,
+      new_password: document.getElementById("apw-new").value,
+      confirm_password: document.getElementById("apw-confirm").value,
+    }),
+  });
+  const d = await res.json();
+  if (!res.ok) {
+    showToast(d?.error?.message || "Errore durante l'aggiornamento password", true);
+    return;
+  }
+  document.getElementById("admin-password-form").reset();
+  showToast(
+    d.persisted_in_config
+      ? "Password admin aggiornata (DB + config.toml)!"
+      : "Password admin aggiornata!"
+  );
+}
+
+async function refreshAll() {
+  await loadMetrics();
+  if (activePage === "users" && !isModalOpen()) await loadUsers();
+  if (activePage === "logs") await loadLogs();
+  if (activePage === "config") await loadConfig();
+}
+
+function startTimer() {
+  clearInterval(refreshTimer);
+  refreshTimer = setInterval(() => {
+    if (!document.getElementById("auto-refresh-toggle").checked || document.hidden) return;
+    loadMetrics();
+    if (activePage === "users" && !isModalOpen()) loadUsers();
+    if (activePage === "logs") loadLogs();
+  }, 2500);
+}
+
+// Avvio iniziale rispettando l'eventuale hash URL (#users, #logs, #config)
+const initialHash = (window.location.hash || "#overview").replace("#", "");
+navigateTo(PAGES[initialHash] ? initialHash : "overview", false);
+loadMetrics();
+loadUsers();
+startTimer();
+</script>
+{% endblock %}

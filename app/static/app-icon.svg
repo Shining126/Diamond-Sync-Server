@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="diamondGrad" x1="8" y1="6" x2="56" y2="58" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="55%" stop-color="#2563EB"/>
+      <stop offset="100%" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="facetLight" x1="16" y1="12" x2="48" y2="48" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.05"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#diamondGrad)"/>
+  <path d="M20 18H44L52 28L32 50L12 28L20 18Z" fill="url(#facetLight)" stroke="#FFFFFF" stroke-width="2.5" stroke-linejoin="round"/>
+  <path d="M12 28H52" stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.85"/>
+  <path d="M20 18L24 28L32 50L40 28L44 18" stroke="#FFFFFF" stroke-width="2" stroke-opacity="0.85" stroke-linejoin="round"/>
+</svg>
