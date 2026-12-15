@@ -1,0 +1,14 @@
+{
+  "version": "1.0.0",
+  "build": 1,
+  "released_at": "2026-12-15",
+  "min_python": "3.11",
+  "changelog": "Prima release stabile di Diamond Sync Server v1.0.0: API REST /api/v1/*, registrazione app/web, Avatar Sync PNG 256x256 & RGB, Dashboard Utente & Admin con sidebar, 12 temi UI e pacchetti Windows .msi / Linux .deb.",
+  "release_url": "https://github.com/Shining126/Diamond-Sync-Server/releases/latest",
+  "downloads": {
+    "windows_msi": "https://github.com/Shining126/Diamond-Sync-Server/releases/latest/download/DiamondSyncServer-v1.0.0-windows-x64.msi",
+    "windows_portable": "https://github.com/Shining126/Diamond-Sync-Server/releases/latest/download/DiamondSyncServer-v1.0.0-windows-x64-portable.zip",
+    "linux_deb": "https://github.com/Shining126/Diamond-Sync-Server/releases/latest/download/diamond-sync-server_1.0.0_all.deb",
+    "linux_script": "https://raw.githubusercontent.com/Shining126/Diamond-Sync-Server/main/packaging/linux/install.sh"
+  }
+}
